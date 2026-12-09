@@ -8,6 +8,7 @@ import org.example.app.api.notes.proto.Notes
 import org.example.app.api.notes.proto.PushRequest
 import org.example.app.api.notes.proto.SubscribeRequest
 import org.example.app.domain.config.ServerAddress
+import org.example.app.domain.error.CallFailure
 
 /** Calls the server over gRPC-Web, which browsers can send, through the client Wire generates. */
 internal actual fun notesServiceCalls(server: ServerAddress): NotesServiceCalls {
@@ -21,3 +22,6 @@ internal actual fun notesServiceCalls(server: ServerAddress): NotesServiceCalls 
         }
     }
 }
+
+internal actual fun Exception.toCallFailure(): CallFailure =
+    if (this is GrpcWebException) callFailure(code, serverMessage) else Unreachable

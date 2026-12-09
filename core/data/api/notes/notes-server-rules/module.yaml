@@ -1,5 +1,4 @@
-# The contract between the apps and the notes server: NotesApi, its records, and ServerNotes, the rules a server
-# applies, which the fake API and the real server share.
+# ServerNotes, the rules a notes server applies, which the fake API and the real server share.
 product:
   type: kmp/lib
   platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]
@@ -10,8 +9,8 @@ apply:
 
 dependencies:
   - $libs.kotlinx.coroutines.core: exported
-  # NoteLimits, which the server applies.
-  - //core/domain
+  # NoteRecord, and the NoteLimits the server applies.
+  - //core/domain: exported
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test

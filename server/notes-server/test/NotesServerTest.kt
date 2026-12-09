@@ -2,12 +2,12 @@ package org.example.app.server.notes
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.take
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import org.example.app.api.notes.NoteRecord
 import org.example.app.api.notes.grpc.GrpcNotesBindings
 import org.example.app.api.notes.proto.NOTES_PER_MESSAGE
 import org.example.app.api.notes.proto.Notes
@@ -16,6 +16,9 @@ import org.example.app.api.notes.proto.SubscribeRequest
 import org.example.app.api.notes.proto.toProto
 import org.example.app.domain.config.AppConfig
 import org.example.app.domain.config.ServerAddress
+import org.example.app.domain.note.NoteRecord
+import org.example.app.domain.note.NotesEvent
+import org.example.app.domain.note.PushResult
 import java.io.DataInputStream
 import java.io.InputStream
 import java.net.URI
@@ -27,6 +30,7 @@ import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 /**
  * Calls the server as the apps do: plain gRPC with kotlinx-rpc, and gRPC-Web over HTTP/1.1 as browsers send it. The
@@ -35,7 +39,7 @@ import kotlin.test.assertEquals
 class NotesServerTest {
     private val server = notesServer(port = 0).apply { start().join() }
     private val api = GrpcNotesBindings.provideNotesApi(
-        AppConfig(appName = "Test", applicationId = "test", notesServer = ServerAddress("localhost", server.activeLocalPort(), tls = false)),
+        AppConfig("Test", "test", notesServer = ServerAddress("localhost", server.activeLocalPort(), tls = false)),
     )
     private val http = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).build()
 
@@ -46,10 +50,10 @@ class NotesServerTest {
 
     @Test
     fun aSubscriberReceivesEveryNoteThenEachChange() = runBlocking {
-        api.push([note("a", "First")])
+        push([note("a", "First")])
 
-        val received = api.subscribe()
-            .onEach { if (it.any { record -> record.id == "a" }) api.push([note("b", "Second")]) }
+        val received = notes()
+            .onEach { if (it.any { record -> record.id == "a" }) push([note("b", "Second")]) }
             .take(2)
             .toList()
 
@@ -58,9 +62,9 @@ class NotesServerTest {
 
     @Test
     fun aListLongerThanOneMessageArrivesWhole() = runBlocking {
-        api.push(List(NOTES_PER_MESSAGE * 2 + 1) { note("$it", "Note $it") })
+        push(List(NOTES_PER_MESSAGE * 2 + 1) { note("$it", "Note $it") })
 
-        assertEquals(NOTES_PER_MESSAGE * 2 + 1, api.subscribe().first().size)
+        assertEquals(NOTES_PER_MESSAGE * 2 + 1, notes().first().size)
     }
 
     @Test
@@ -71,12 +75,12 @@ class NotesServerTest {
         }
 
         assertContains(body.decodeToString(), Regex("grpc-status: ?0"))
-        assertEquals(["From a browser"], api.subscribe().first().map { it.title })
+        assertEquals(["From a browser"], notes().first().map { it.title })
     }
 
     @Test
     fun aWebAppReceivesTheStreamOverGrpcWeb() = runBlocking {
-        api.push([note("a", "Streamed")])
+        push([note("a", "Streamed")])
 
         val first = withContext(Dispatchers.IO) {
             DataInputStream(grpcWeb("Subscribe", SubscribeRequest.ADAPTER.encode(SubscribeRequest()))).use { body ->
@@ -87,6 +91,13 @@ class NotesServerTest {
 
         assertEquals(["Streamed"], first.notes.map { it.title })
     }
+
+    /** Pushes [records] through the apps' gRPC client, which the server must accept whole. */
+    private suspend fun push(records: List<NoteRecord>) =
+        assertEquals(PushResult.Pushed(refused = []), api.push(records))
+
+    /** Each list of notes the apps' gRPC client receives. */
+    private fun notes() = api.subscribe().map { assertIs<NotesEvent.Notes>(it).records }
 
     /** Calls [method] as a browser does, and returns the response body. */
     private fun grpcWeb(method: String, message: ByteArray): InputStream {

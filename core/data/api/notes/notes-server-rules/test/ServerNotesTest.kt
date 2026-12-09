@@ -10,6 +10,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
 import org.example.app.domain.note.NoteLimits
+import org.example.app.domain.note.NoteRecord
 import kotlin.test.Test
 import kotlin.test.assertEquals
 

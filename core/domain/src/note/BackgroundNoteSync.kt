@@ -1,4 +1,4 @@
-package org.example.app.data.note
+package org.example.app.domain.note
 
 import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
@@ -9,16 +9,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.consumeEach
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
-import org.example.app.domain.note.NoteSync
-import org.example.app.domain.note.ServerConnection
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -52,7 +47,7 @@ class BackgroundNoteSync(
 
     private suspend fun pushUntilItSucceeds() {
         val retryDelays = RetryDelays()
-        while (!succeeds { withTimeout(PUSH_TIMEOUT) { syncer.push() } }) {
+        while (withTimeoutOrNull(PUSH_TIMEOUT) { syncer.push() } !is Pushed) {
             // A new request ends the wait early: the subscription sends one when it connects.
             withTimeoutOrNull(retryDelays.next()) { pushRequests.receive() }
         }
@@ -62,13 +57,11 @@ class BackgroundNoteSync(
     private suspend fun stayConnected() {
         val retryDelays = RetryDelays()
         while (true) {
-            succeeds {
-                syncer.receive(onConnected = {
-                    connection.value = Online
-                    retryDelays.reset()
-                    requestSync()
-                })
-            }
+            syncer.receive(onConnected = {
+                connection.value = Online
+                retryDelays.reset()
+                requestSync()
+            })
             connection.value = Offline
             delay(retryDelays.next())
         }
@@ -76,15 +69,6 @@ class BackgroundNoteSync(
 }
 
 private val PUSH_TIMEOUT = 30.seconds
-
-/** Runs [attempt] and tells whether it succeeded. Rethrows only when sync itself is stopped. */
-private suspend fun succeeds(attempt: suspend () -> Unit): Boolean = try {
-    attempt()
-    true
-} catch (_: Exception) {
-    currentCoroutineContext().ensureActive()
-    false
-}
 
 /** Delays that double from a second to a minute. */
 private class RetryDelays {

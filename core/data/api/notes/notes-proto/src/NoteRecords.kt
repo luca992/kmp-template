@@ -1,6 +1,6 @@
 package org.example.app.api.notes.proto
 
-import org.example.app.api.notes.NoteRecord
+import org.example.app.domain.note.NoteRecord
 import kotlin.time.Duration.Companion.seconds
 
 fun NoteRecord.toProto() = Note(id, title, body, updatedAtEpochMillis, deleted)

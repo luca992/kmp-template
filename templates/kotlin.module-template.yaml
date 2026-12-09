@@ -2,9 +2,13 @@
 settings:
   kotlin:
     version: 2.5.0
-    # Experimental features that make code read more plainly: enum entries and sealed subtypes without their
-    # type's name where the type is known, `[...]` collection literals, and `companion {}` blocks and extensions.
+    # Experimental features that make code read more plainly or catch mistakes: enum entries and sealed subtypes
+    # without their type's name where the type is known, `[...]` collection literals, `companion {}` blocks and
+    # extensions, a warning when a result of a `@MustUseReturnValues` declaration is ignored, and destructuring by
+    # property name, so `(title, body)` can't bind the wrong properties (`[a, b]` destructures by position).
     freeCompilerArgs:
       - -Xcontext-sensitive-resolution
       - -Xcollection-literals
       - -Xcompanion-blocks-and-extensions
+      - -Xreturn-value-checker=check
+      - -Xname-based-destructuring=complete

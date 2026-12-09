@@ -15,6 +15,7 @@ import kotlinx.coroutines.test.setMain
 import org.example.app.domain.config.AppConfig
 import org.example.app.domain.note.Note
 import org.example.app.domain.note.NoteLimits
+import org.example.app.domain.note.NoteRecord
 import org.example.app.domain.note.NoteRepository
 import org.example.app.domain.note.NoteSync
 import org.example.app.domain.note.ServerConnection
@@ -91,6 +92,16 @@ private class InMemoryNoteRepository(vararg initial: Note) : NoteRepository {
         notes.update { current -> current.map { if (it.id == id) it.copy(title = title, body = body) else it } }
 
     override suspend fun delete(id: String) = notes.update { current -> current.filterNot { it.id == id } }
+
+    override suspend fun unsynced(): List<NoteRecord> = error("Not used")
+
+    override suspend fun markSynced(records: List<NoteRecord>) = error("Not used")
+
+    override suspend fun syncedIds(): Set<String> = error("Not used")
+
+    override suspend fun markUnsynced(ids: Collection<String>) = error("Not used")
+
+    override suspend fun saveServerVersions(records: List<NoteRecord>) = error("Not used")
 }
 
 private class FixedNoteSync(connection: ServerConnection) : NoteSync {

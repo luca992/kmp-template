@@ -11,6 +11,7 @@ repositories:
 
 dependencies:
   - //core/data/api/notes/notes-proto
+  - //core/data/api/notes/notes-server-rules
   - $libs.armeria.grpc
   - $libs.grpc.kotlin.stub
   - $libs.logback.classic

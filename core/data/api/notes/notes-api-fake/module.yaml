@@ -9,4 +9,4 @@ apply:
   - //templates/metro.module-template.yaml
 
 dependencies:
-  - //core/data/api/notes/notes-api: exported
+  - //core/data/api/notes/notes-server-rules: exported

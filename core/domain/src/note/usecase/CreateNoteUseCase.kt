@@ -6,11 +6,20 @@ import org.example.app.domain.note.NoteLimits
 import org.example.app.domain.note.NoteRepository
 import org.example.app.domain.note.NoteSync
 
-/** Creates an empty note on this device, then syncs it. Returns null once [NoteLimits.MAX_NOTES] notes exist. */
+@MustUseReturnValues
 @Inject
 class CreateNoteUseCase(private val repository: NoteRepository, private val sync: NoteSync) {
-    suspend operator fun invoke(): Note? {
-        if (repository.count() >= NoteLimits.MAX_NOTES) return null
-        return repository.create().also { sync.requestSync() }
+    /** Creates an empty note on this device, then syncs it, unless [NoteLimits.MAX_NOTES] notes exist. */
+    suspend operator fun invoke(): CreateNoteResult {
+        if (repository.count() >= NoteLimits.MAX_NOTES) return TooManyNotes
+        return CreateNoteResult.Created(repository.create().also { sync.requestSync() })
     }
+}
+
+/** How [CreateNoteUseCase] ends. */
+sealed interface CreateNoteResult {
+    data class Created(val note: Note) : CreateNoteResult
+
+    /** [NoteLimits.MAX_NOTES] notes exist already. */
+    data object TooManyNotes : CreateNoteResult
 }
