@@ -25,7 +25,8 @@ core/presentation/    ViewModels shared by every frontend
 ui/                   each feature's screens, one module per frontend
 templates/            settings shared by modules
 tools/                SQLDelight and Wire code generators
-scripts/              web runners, web site build, commit review hook
+packaging/desktop/    the desktop installers' icons and ProGuard rules
+scripts/              web runners, web site build, desktop installer, commit review hook
 ```
 
 ## Running
@@ -48,6 +49,11 @@ Cloud apps on Android reach the server after `adb reverse tcp:50051 tcp:50051`. 
 
 `scripts/build-web-site.sh` builds every web app into `build/site`, which the Pages workflow deploys from `main`.
 
+`scripts/package-desktop.sh [module] [version]` builds a shrunk installer for one desktop app and the current OS (a dmg,
+msi or deb, with its own Java runtime) in `build/desktop-dist/<module>/installer`. It needs a JDK 25 or newer. The
+installer is unsigned: on macOS, open it once, then allow it under System Settings → Privacy & Security, or sign and
+notarize it with a Developer ID.
+
 ## Starting a project from the template
 
 Replace:
@@ -55,6 +61,7 @@ Replace:
 - The app names: each `AppConfig.appName`, Android `res/values/strings.xml`, the iOS `Info.plist`
   `CFBundleDisplayName` and Xcode `PRODUCT_NAME`, and the web apps' `resources/index.html` `<title>`.
 - The landing page text in `scripts/build-web-site.sh`, and the live site link at the top of this README.
+- The desktop installers' icons in `packaging/desktop`.
 - Enable GitHub Pages with GitHub Actions as its source, or delete `.github/workflows/pages.yml`.
 - The notes server address: each cloud app's `DEVELOPMENT_SERVER`.
 - The sample notes code: `Note.sq`, `notes.proto`, the notes feature (`core/presentation/notes-presentation`,
