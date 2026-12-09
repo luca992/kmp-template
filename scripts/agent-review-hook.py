@@ -38,7 +38,13 @@ def normalize_commit(event):
             'tool_input': {'command': 'git commit' + match['options']}}
 
 
-def review_context(path):
+def lines(*paths):
+    for path in paths:
+        with open(path) as stream:
+            yield from stream
+
+
+def review_context(*paths):
     requests, evidence = deque(), deque()
     sizes = {'requests': 0, 'evidence': 0}
     omitted = False
@@ -60,30 +66,29 @@ def review_context(path):
             sizes[name] -= len(json.dumps(items.popleft(), ensure_ascii=False).encode())
             omitted = True
 
-    with open(path) as stream:
-        for line in stream:
-            record = json.loads(line)
-            content = record.get('message', {}).get('content', [])
-            if record.get('type') == 'user' and isinstance(content, str):
-                remember(requests, 'requests', content, request_hash)
-            elif isinstance(content, list):
-                for block in content:
-                    if record.get('type') == 'assistant' and block.get('type') == 'tool_use' and block.get('name') == 'Bash':
-                        command = block.get('input', {}).get('command', '')
-                        if not is_commit(command):
-                            commands[block['id']] = command
-                    elif record.get('type') == 'user' and block.get('type') == 'text':
-                        remember(requests, 'requests', block['text'], request_hash)
-                    elif record.get('type') == 'user' and block.get('type') == 'tool_result':
-                        command = commands.pop(block.get('tool_use_id'), None)
-                        if command is not None:
-                            remember(evidence, 'evidence', {'command': command, 'result': block.get('content')}, evidence_hash)
-            while len(commands) > 1024:
-                del commands[next(iter(commands))]
-                omitted = True
+    for line in lines(*paths):
+        record = json.loads(line)
+        content = record.get('message', {}).get('content', [])
+        if record.get('type') == 'user' and isinstance(content, str):
+            remember(requests, 'requests', content, request_hash)
+        elif isinstance(content, list):
+            for block in content:
+                if record.get('type') == 'assistant' and block.get('type') == 'tool_use' and block.get('name') == 'Bash':
+                    command = block.get('input', {}).get('command', '')
+                    if not is_commit(command):
+                        commands[block['id']] = command
+                elif record.get('type') == 'user' and block.get('type') == 'text':
+                    remember(requests, 'requests', block['text'], request_hash)
+                elif record.get('type') == 'user' and block.get('type') == 'tool_result':
+                    command = commands.pop(block.get('tool_use_id'), None)
+                    if command is not None:
+                        remember(evidence, 'evidence', {'command': command, 'result': block.get('content')}, evidence_hash)
+        while len(commands) > 1024:
+            del commands[next(iter(commands))]
+            omitted = True
     return {'requests': list(requests), 'evidence': list(evidence), 'omitted': omitted,
             'requests_hash': request_hash.hexdigest(), 'evidence_hash': evidence_hash.hexdigest(),
-            'transcript': os.path.abspath(path)}
+            'transcripts': [os.path.abspath(path) for path in paths]}
 
 
 def review(client, effort):
@@ -196,6 +201,10 @@ def main():
         return
     if client == 'claude':
         transcript = Path(event['transcript_path'])
+        # A subagent's tool calls carry its agent_id but the session's transcript; its own commands are in its own.
+        agent_transcript = transcript.with_suffix('') / 'subagents' / f"agent-{event.get('agent_id')}.jsonl"
+        if event.get('agent_id') and agent_transcript.exists():
+            event['agent_transcript_path'] = str(agent_transcript)
     else:
         has_requirements = False
         if transcript.exists():
@@ -228,7 +237,7 @@ if __name__ == '__main__':
         if sys.argv[1] == "--command":
             print(json.dumps(normalize_commit(json.load(sys.stdin))))
         elif sys.argv[1] == "--context":
-            print(json.dumps(review_context(sys.argv[2]), ensure_ascii=False))
+            print(json.dumps(review_context(*sys.argv[2:]), ensure_ascii=False))
         elif sys.argv[1] == "--review":
             review(sys.argv[2], sys.argv[3])
         else:
