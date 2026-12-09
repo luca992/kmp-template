@@ -22,39 +22,47 @@ apps, built and deployed from `main` by the Pages workflow.
 ## Layout
 
 ```
-core/domain             models, repository interfaces and use cases
-core/data/              implementations of the domain interfaces, contributed to the graph with Metro
-  db/sqldelight-db        the SQLite database through SQLDelight: schema, migrations, each platform's driver
-  repository/notes/       the notes repository's implementations
-    notes-repository-sqldelight  SqlDelightNoteRepository and its sync
-  api/notes/              the notes server's API: its contract and the modules that implement it
-    notes-api               the notes server contract: NotesApi, its records, the rules a server applies
-    notes-api-fake          a NotesApi held in memory: always online, no network
-    notes-proto             notes.proto and the Kotlin Wire generates from it, shared by the gRPC client and server
-    notes-api-grpc          a NotesApi over gRPC: kotlinx-rpc on Android, iOS and desktop, gRPC-Web on web
-server/notes-server     the notes server: NotesService on Armeria, gRPC and gRPC-Web on one port
-core/presentation/      ViewModels and UI state, rendered by every frontend
-  common-presentation     the ViewModel factory
-  notes-presentation      the notes feature's ViewModels
-  stats-presentation      the stats feature's ViewModel
-ui/                     the frontends
-  common/                 each frontend's common module
-    compose                 Compose: composeunstyled design system, app shell, AppFeature plug-in point
-    html                    HTML: Compose HTML components, app shell, HtmlFeature plug-in point
-    swiftui                 SwiftUI: Kotlin bridge (src/) and common SwiftUI views (swift/)
-  notes/                  the notes feature, the first tab: notes-compose|html|swiftui
-  stats/                  an optional feature: stats-compose|html|swiftui
-apps/std/               the standard variant
-  std-shell               the Compose graph and AppConfig
-  std-android|ios|desktop|web   Compose entry points
-  std-html                the HTML app
-  std-swiftui             the SwiftUI app
-apps/pro/               the std apps plus the stats feature
-apps/std-cloud/, apps/pro-cloud/   std and pro syncing with server/notes-server
-templates/              settings shared by module.yaml files (Kotlin, Compose, Compose HTML, Metro, Android,
-                        serialization, iOS SQLite linking)
-tools/sqldelight/       local toolchain plugin that generates the SQLDelight database code
-tools/wire/             local toolchain plugin that generates the Wire protobuf and gRPC code
+apps/                                         client apps, one folder per variant
+├── std/                                      the standard variant
+│   ├── std-shell/                            Compose graph and AppConfig
+│   ├── std-android|ios|desktop|web/          Compose entry points
+│   ├── std-html/                             HTML app
+│   └── std-swiftui/                          SwiftUI app
+├── pro/                                      std plus the stats feature
+├── std-cloud/                                std, syncing with server/notes-server
+└── pro-cloud/                                pro, syncing with server/notes-server
+server/
+└── notes-server/                             NotesService on Armeria: gRPC and gRPC-Web
+core/
+├── domain/                                   models, repository interfaces, use cases
+├── presentation/                             ViewModels and UI state for every frontend
+│   ├── common-presentation/                  the ViewModel factory
+│   ├── notes-presentation/
+│   └── stats-presentation/
+└── data/                                     implementations of the domain interfaces
+    ├── db/
+    │   └── sqldelight-db/                    SQLite through SQLDelight: schema, drivers
+    ├── repository/
+    │   └── notes/
+    │       └── notes-repository-sqldelight/  the notes repository and its sync
+    └── api/
+        └── notes/                            the notes server's API
+            ├── notes-api/                    contract: NotesApi, records, server rules
+            ├── notes-api-fake/               in memory, always online
+            ├── notes-api-grpc/               gRPC client: kotlinx-rpc, gRPC-Web on web
+            └── notes-proto/                  notes.proto and the Kotlin Wire generates
+ui/                                           the frontends
+├── common/                                   shells, components, feature plug-in points
+│   ├── compose/                              Compose Multiplatform with composeunstyled
+│   ├── html/                                 Compose HTML on Kotlin/Wasm
+│   └── swiftui/                              Kotlin bridge (src/), SwiftUI views (swift/)
+├── notes/                                    the notes feature, one module per frontend
+│   └── notes-compose/  notes-html/  notes-swiftui/
+└── stats/                                    an optional feature, one module per frontend
+    └── stats-compose/  stats-html/  stats-swiftui/
+templates/                                    settings shared by module.yaml files
+tools/                                        SQLDelight and Wire code generator plugins
+scripts/                                      web site build, agent review hook
 ```
 
 ## How variants work
