@@ -3,8 +3,10 @@ package org.example.app.data.note
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
-import org.example.app.api.notes.NoteRecord
 import org.example.app.api.notes.ServerNotes
+import org.example.app.domain.note.BackgroundNoteSync
+import org.example.app.domain.note.NoteRecord
+import org.example.app.domain.note.NoteSyncer
 import org.example.app.domain.note.ServerConnection.Connecting
 import org.example.app.domain.note.ServerConnection.Offline
 import org.example.app.domain.note.ServerConnection.Online
@@ -13,8 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
 
 class BackgroundNoteSyncTest {
-    private val database = inMemoryDatabase()
-    private val repository = SqlDelightNoteRepository(database, SettableClock())
+    private val repository = SqlDelightNoteRepository(inMemoryDatabase(), SettableClock())
     private val server = ServerNotes()
     private val api = SwitchableNotesApi(server)
 
@@ -22,7 +23,7 @@ class BackgroundNoteSyncTest {
     fun aChangeMadeOfflineIsSentOnceTheServerIsBackWithoutAnotherRequest() = runTest {
         api.online = false
         repository.create()
-        BackgroundNoteSync(NoteSyncer(database, api), scope = backgroundScope)
+        BackgroundNoteSync(NoteSyncer(repository, api), scope = backgroundScope)
         delay(0.5.seconds)
 
         api.online = true
@@ -34,7 +35,7 @@ class BackgroundNoteSyncTest {
     @Test
     fun theConnectionIsOfflineUntilTheServerIsBack() = runTest {
         api.online = false
-        val sync = BackgroundNoteSync(NoteSyncer(database, api), scope = backgroundScope)
+        val sync = BackgroundNoteSync(NoteSyncer(repository, api), scope = backgroundScope)
 
         assertEquals(Offline, sync.connection.first { it != Connecting })
 
@@ -45,7 +46,7 @@ class BackgroundNoteSyncTest {
 
     @Test
     fun aChangeFromAnotherDeviceArrivesWithoutARequest() = runTest {
-        BackgroundNoteSync(NoteSyncer(database, api), scope = backgroundScope)
+        BackgroundNoteSync(NoteSyncer(repository, api), scope = backgroundScope)
         delay(0.5.seconds)
 
         server.accept([NoteRecord("other", "From another device", "", updatedAtEpochMillis = 2_000, deleted = false)])

@@ -9,7 +9,8 @@ apply:
   - //templates/kotlin.module-template.yaml
 
 dependencies:
-  - //core/data/api/notes/notes-api: exported
+  # NoteRecord, which the messages convert to and from.
+  - //core/domain: exported
   - $libs.wire.runtime: exported
   - $libs.wire.grpc.client: exported
 

@@ -19,11 +19,28 @@ deny() {
 repo_root=$(git -C "$cwd" rev-parse --show-toplevel)
 cd "$repo_root"
 [[ -f AGENTS.md ]] || deny "AGENTS.md not found at repo root; refusing git commit."
-base_ref=${AGENT_REVIEW_BASE:-${CLAUDE_REVIEW_BASE:-origin/main}}
+# The branch is reviewed against the main branch it will merge into: AGENT_REVIEW_BASE, or else the main branch of
+# origin or of the first remote that has one.
+base_ref=${AGENT_REVIEW_BASE:-${CLAUDE_REVIEW_BASE:-}}
+if [[ -z "$base_ref" ]]; then
+    for remote in origin $(git remote); do
+        if git rev-parse --verify --quiet "refs/remotes/$remote/main^{commit}" >/dev/null; then
+            base_ref=$remote/main
+            break
+        fi
+    done
+fi
+[[ -n "$base_ref" ]] || deny "No remote main branch to review against; set AGENT_REVIEW_BASE."
 base=$(git rev-parse --verify "$base_ref^{commit}")
-head=$(git rev-parse HEAD)
+head=$(git rev-parse --verify --quiet HEAD || true)
 staged=$(git write-tree)
-merge_base=$(git merge-base "$base" "$head")
+# A branch that shares no history with the base, such as an orphan branch or one with no commits yet, is reviewed in
+# full, against the empty tree.
+if [[ -n "$head" ]] && shared=$(git merge-base "$base" "$head"); then
+    merge_base=$shared
+else
+    merge_base=$(git hash-object -t tree /dev/null)
+fi
 transcript=$(jq -r '.transcript_path // empty' <<<"$input")
 phase="reading review context"
 context=$(python3 "$runner" --context "$transcript")
@@ -81,7 +98,7 @@ $(git diff --binary --no-ext-diff --no-textconv "$review_base" "$staged")"
     result=$(printf '%s' "$prompt" | python3 "$runner" --review "$client" "$effort")
     jq -e '.is_error == false and (.structured_output.decision | IN("approve", "revise", "expand", "redesign")) and
         (.structured_output.reason | type == "string" and length > 0)' <<<"$result" >/dev/null
-    [[ "$(git write-tree)" == "$staged" && "$(git rev-parse HEAD)" == "$head" && "$(git rev-parse "$base_ref^{commit}")" == "$base" ]] || deny "Branch or staged changes changed during review; retry."
+    [[ "$(git write-tree)" == "$staged" && "$(git rev-parse --verify --quiet HEAD || true)" == "$head" && "$(git rev-parse "$base_ref^{commit}")" == "$base" ]] || deny "Branch or staged changes changed during review; retry."
     metrics=$(jq --argjson metrics "$metrics" --arg scope "$scope" --arg effort "$effort" \
         '$metrics + [{scope: $scope, effort: $effort, cost_usd: .total_cost_usd, duration_ms: .duration_ms}]' <<<"$result")
     [[ "$(jq -r '.structured_output.decision' <<<"$result")" == expand ]] || break

@@ -166,8 +166,10 @@ def main():
     commit = is_commit(command)
     if name == 'PreToolUse' and not commit:
         return
+    # A commit made with -C is reviewed by the repository it targets, which may not be the session's.
+    target = normalize_commit(event)['cwd'] if commit else event['cwd']
     root = Path(subprocess.check_output(
-        ['git', '-C', event['cwd'], 'rev-parse', '--show-toplevel'], text=True).strip())
+        ['git', '-C', target, 'rev-parse', '--show-toplevel'], text=True).strip())
     git_dir = Path(subprocess.check_output(
         ['git', '-C', str(root), 'rev-parse', '--absolute-git-dir'], text=True).strip())
     session = hashlib.sha256(event['session_id'].encode()).hexdigest()

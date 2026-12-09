@@ -4,7 +4,6 @@ import kotlinx.coroutines.channels.SendChannel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.merge
-import org.example.app.api.notes.NoteRecord
 import org.example.app.api.notes.ServerNotes
 import org.example.app.api.notes.proto.HEARTBEAT_INTERVAL
 import org.example.app.api.notes.proto.NOTES_PER_MESSAGE
@@ -16,6 +15,7 @@ import org.example.app.api.notes.proto.PushResponse
 import org.example.app.api.notes.proto.SubscribeRequest
 import org.example.app.api.notes.proto.toProto
 import org.example.app.api.notes.proto.toRecord
+import org.example.app.domain.note.NoteRecord
 
 /** NotesService from notes.proto, over [notes]. */
 class NotesService(private val notes: ServerNotes) : NotesServiceServer {

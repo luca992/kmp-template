@@ -27,10 +27,10 @@ modules:
   - apps/std/std-shell
   - apps/std/std-swiftui
   - apps/std/std-web
-  - core/data/api/notes/notes-api
   - core/data/api/notes/notes-api-fake
   - core/data/api/notes/notes-api-grpc
   - core/data/api/notes/notes-proto
+  - core/data/api/notes/notes-server-rules
   - core/data/db/sqldelight-db
   - core/data/repository/notes/notes-repository-sqldelight
   - core/domain

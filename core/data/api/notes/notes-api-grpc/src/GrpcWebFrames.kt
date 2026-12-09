@@ -54,8 +54,8 @@ internal sealed interface GrpcWebFrame {
     }
 }
 
-/** A gRPC call that ended with a status other than OK. */
-class GrpcWebException(val code: Int, message: String?) : IOException("gRPC status $code: $message")
+/** A gRPC call that ended with a status other than OK, and the server's [serverMessage] when it sent one. */
+class GrpcWebException(val code: Int, val serverMessage: String?) : IOException("gRPC status $code: $serverMessage")
 
 private const val HEADER_SIZE = 5
 private const val TRAILERS_FLAG = 0x80

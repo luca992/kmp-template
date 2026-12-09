@@ -6,6 +6,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.example.app.domain.note.NoteLimits
+import org.example.app.domain.note.NoteRecord
 
 /**
  * The notes as a server keeps them, within [NoteLimits]: the most recently updated version of each note wins, and

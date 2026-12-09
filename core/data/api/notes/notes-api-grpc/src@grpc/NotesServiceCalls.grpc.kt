@@ -5,11 +5,15 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.io.Buffer
 import kotlinx.io.Source
 import kotlinx.io.readByteArray
+import kotlinx.rpc.grpc.GrpcStatusException
 import kotlinx.rpc.grpc.annotations.Grpc
 import kotlinx.rpc.grpc.client.GrpcClient
+import kotlinx.rpc.grpc.description
 import kotlinx.rpc.grpc.marshaller.GrpcMarshaller
 import kotlinx.rpc.grpc.marshaller.GrpcMarshallerConfig
 import kotlinx.rpc.grpc.marshaller.GrpcMarshallerResolver
+import kotlinx.rpc.grpc.status
+import kotlinx.rpc.grpc.statusCode
 import kotlinx.rpc.internal.utils.ExperimentalRpcApi
 import kotlinx.rpc.withService
 import org.example.app.api.notes.proto.Notes
@@ -17,6 +21,7 @@ import org.example.app.api.notes.proto.PushRequest
 import org.example.app.api.notes.proto.PushResponse
 import org.example.app.api.notes.proto.SubscribeRequest
 import org.example.app.domain.config.ServerAddress
+import org.example.app.domain.error.CallFailure
 import kotlin.reflect.KType
 
 /** Calls the server over plain gRPC with kotlinx-rpc, sending Wire's generated messages. */
@@ -59,3 +64,6 @@ private class WireMarshaller<T : Any>(private val adapter: ProtoAdapter<T>) : Gr
 
     override fun decode(source: Source, config: GrpcMarshallerConfig?): T = adapter.decode(source.readByteArray())
 }
+
+internal actual fun Exception.toCallFailure(): CallFailure =
+    if (this is GrpcStatusException) callFailure(status.statusCode.value, status.description) else Unreachable

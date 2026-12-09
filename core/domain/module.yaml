@@ -1,4 +1,5 @@
-# Models, repository interfaces and use cases. No UI and no I/O; Metro only for @Inject on use cases.
+# Models, the interfaces of repositories and server APIs, the results their operations end with, and the use cases
+# and services that coordinate them. No UI and no I/O; Metro for @Inject and contributed bindings.
 product:
   type: kmp/lib
   platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]

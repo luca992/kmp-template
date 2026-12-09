@@ -65,7 +65,13 @@ class NotesViewModel(
     )
 
     fun createNote(onCreated: (noteId: String) -> Unit) {
-        viewModelScope.launch { createNoteUseCase()?.let { onCreated(it.id) } }
+        viewModelScope.launch {
+            when (val result = createNoteUseCase()) {
+                is Created -> onCreated(result.note.id)
+                // The state already explains the limit.
+                TooManyNotes -> Unit
+            }
+        }
     }
 }
 
