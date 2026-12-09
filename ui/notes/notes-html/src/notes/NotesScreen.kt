@@ -9,13 +9,18 @@ import org.example.app.presentation.notes.NoteSummary
 import org.example.app.presentation.notes.NotesUiState
 import org.jetbrains.compose.web.dom.Button
 import org.jetbrains.compose.web.dom.Li
+import org.jetbrains.compose.web.dom.P
 import org.jetbrains.compose.web.dom.Span
 import org.jetbrains.compose.web.dom.Text
 import org.jetbrains.compose.web.dom.Ul
 
 @Composable
 fun NotesScreen(state: NotesUiState, onNoteClick: (noteId: String) -> Unit, onCreateNote: () -> Unit) {
-    ScreenHeader(title = state.appName, actions = { AppButton(text = "New", onClick = onCreateNote) })
+    ScreenHeader(
+        title = state.appName,
+        actions = { if (state.noteLimitMessage == null) AppButton(text = "New", onClick = onCreateNote) },
+    )
+    state.noteLimitMessage?.let { message -> P({ classes("notice") }) { Text(message) } }
     if (state.notes.isEmpty()) {
         EmptyState("No notes yet")
     } else {

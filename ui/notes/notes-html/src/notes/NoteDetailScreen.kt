@@ -5,10 +5,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import org.example.app.domain.note.NoteLimits
 import org.example.app.html.components.AppButton
 import org.example.app.html.components.EmptyState
 import org.example.app.html.components.ScreenHeader
 import org.example.app.presentation.notes.NoteDetailUiState
+import org.jetbrains.compose.web.attributes.maxLength
 import org.jetbrains.compose.web.attributes.placeholder
 import org.jetbrains.compose.web.dom.Div
 import org.jetbrains.compose.web.dom.TextArea
@@ -45,6 +47,7 @@ private fun NoteEditor(initial: NoteDetailUiState.Editing, onEdit: (title: Strin
     Div({ classes("editor") }) {
         TextInput(title) {
             placeholder("Title")
+            maxLength(NoteLimits.MAX_TITLE_LENGTH)
             onInput { event ->
                 title = event.value
                 onEdit(title, body)
@@ -52,6 +55,7 @@ private fun NoteEditor(initial: NoteDetailUiState.Editing, onEdit: (title: Strin
         }
         TextArea(body) {
             placeholder("Start writing")
+            maxLength(NoteLimits.MAX_BODY_LENGTH)
             onInput { event ->
                 body = event.value
                 onEdit(title, body)

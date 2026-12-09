@@ -3,7 +3,9 @@ package org.example.app.compose.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.input.InputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.maxLengthTrim
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.Composable
@@ -28,6 +30,7 @@ fun AppTextField(
     style: TextStyle,
     modifier: Modifier = Modifier,
     singleLine: Boolean = false,
+    maxLength: Int? = null,
 ) {
     UnstyledTextField(
         state = state,
@@ -36,6 +39,7 @@ fun AppTextField(
         textColor = color(AppColors.Content),
         cursorBrush = SolidColor(color(AppColors.Accent)),
         lineLimits = if (singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.Default,
+        inputTransformation = maxLength?.let(InputTransformation::maxLengthTrim),
         accessibilityLabel = placeholder,
     ) {
         TextInput(placeholder = { Text(placeholder, style = style, color = color(AppColors.ContentMuted)) })

@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.yield
+import org.example.app.domain.note.NoteLimits
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -48,7 +49,27 @@ class ServerNotesTest {
         coroutineContext.cancelChildren()
     }
 
+    @Test
+    fun recordsBeyondTheLimitsAreRefused() = runTest {
+        repeat(NoteLimits.MAX_NOTES) { notes.accept([record(id = "$it", updatedAt = 1)]) }
 
-    private fun record(id: String = "a", updatedAt: Long, title: String = "") =
-        NoteRecord(id, title, body = "", updatedAtEpochMillis = updatedAt, deleted = false)
+        val refused = notes.accept([
+            record(id = "one too many", updatedAt = 1),
+            record(id = "0", updatedAt = 2, title = "x".repeat(NoteLimits.MAX_TITLE_LENGTH + 1)),
+        ])
+
+        assertEquals(setOf("one too many", "0"), refused)
+    }
+
+    @Test
+    fun aDeletionMakesRoomForANewNoteInTheSamePush() = runTest {
+        repeat(NoteLimits.MAX_NOTES) { notes.accept([record(id = "$it", updatedAt = 1)]) }
+
+        val refused = notes.accept([record(id = "new", updatedAt = 2), record(id = "0", updatedAt = 2, deleted = true)])
+
+        assertEquals(emptySet(), refused)
+    }
+
+    private fun record(id: String = "a", updatedAt: Long, title: String = "", deleted: Boolean = false) =
+        NoteRecord(id, title, body = "", updatedAtEpochMillis = updatedAt, deleted = deleted)
 }

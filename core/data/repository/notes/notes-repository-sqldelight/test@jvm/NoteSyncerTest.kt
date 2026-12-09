@@ -6,6 +6,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.example.app.api.notes.NoteRecord
 import org.example.app.api.notes.ServerNotes
+import org.example.app.domain.note.NoteLimits
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFails
@@ -103,6 +104,18 @@ class NoteSyncerTest {
         assertEquals([note.id], restarted.subscribe().first().map { it.id })
     }
 
+    @Test
+    fun aNoteTheServerRefusesStaysUnsyncedUntilItFits() = runTest {
+        val note = repository.create()
+        repository.update(note.id, "x".repeat(NoteLimits.MAX_TITLE_LENGTH + 1), "")
+        syncer.push()
+        assertEquals([], serverTitles())
+
+        repository.update(note.id, "Short enough", "")
+        syncer.push()
+
+        assertEquals(["Short enough"], serverTitles())
+    }
 
     /** Receives the server's notes, and the changes [change] makes, then stops. */
     private suspend fun TestScope.receiveWhile(change: suspend () -> Unit) {

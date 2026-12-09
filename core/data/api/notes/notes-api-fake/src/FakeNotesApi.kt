@@ -17,7 +17,7 @@ import org.example.app.api.notes.ServerNotes
 class FakeNotesApi : NotesApi {
     private val server = ServerNotes()
 
-    override suspend fun push(records: List<NoteRecord>) = server.accept(records)
+    override suspend fun push(records: List<NoteRecord>): Set<String> = server.accept(records)
 
     override fun subscribe(): Flow<List<NoteRecord>> = server.subscribe()
 }

@@ -19,10 +19,8 @@ import org.example.app.api.notes.proto.toRecord
 
 /** NotesService from notes.proto, over [notes]. */
 class NotesService(private val notes: ServerNotes) : NotesServiceServer {
-    override suspend fun Push(request: PushRequest): PushResponse {
-        notes.accept(request.notes.map(Note::toRecord))
-        return PushResponse()
-    }
+    override suspend fun Push(request: PushRequest): PushResponse =
+        PushResponse(refused_ids = notes.accept(request.notes.map(Note::toRecord)).toList())
 
     override suspend fun Subscribe(request: SubscribeRequest, response: SendChannel<Notes>) {
         merge(notes.subscribe(), heartbeats()).collect { records ->

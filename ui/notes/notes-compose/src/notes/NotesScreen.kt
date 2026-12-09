@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,7 +36,18 @@ fun NotesScreen(
     onCreateNote: () -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
-        ScreenHeader(title = state.appName, actions = { AppButton(text = "New", onClick = onCreateNote) })
+        ScreenHeader(
+            title = state.appName,
+            actions = { if (state.noteLimitMessage == null) AppButton(text = "New", onClick = onCreateNote) },
+        )
+        state.noteLimitMessage?.let { message ->
+            Text(
+                message,
+                style = textStyle(AppText.Caption),
+                color = color(AppColors.ContentMuted),
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
         if (state.notes.isEmpty()) {
             EmptyState("No notes yet")
         } else {
@@ -85,6 +97,20 @@ private fun NotesScreenPreview() = AppPreview {
                 NoteSummary(id = "1", title = "Groceries", preview = "Milk, eggs, bread"),
                 NoteSummary(id = "2", title = "Untitled", preview = ""),
             ],
+        ),
+        onNoteClick = {},
+        onCreateNote = {},
+    )
+}
+
+@Preview
+@Composable
+private fun NotesScreenAtLimitPreview() = AppPreview {
+    NotesScreen(
+        state = NotesUiState(
+            appName = "Notes",
+            notes = [NoteSummary(id = "1", title = "Groceries", preview = "Milk, eggs, bread")],
+            noteLimitMessage = "You have 1000 notes, the most allowed. Delete one to add another.",
         ),
         onNoteClick = {},
         onCreateNote = {},

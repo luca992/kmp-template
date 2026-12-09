@@ -12,6 +12,9 @@ CREATE INDEX note_updated_at ON note(updated_at_epoch_millis);
 newestFirst:
 SELECT id, title, body, updated_at_epoch_millis FROM note WHERE deleted = 0 ORDER BY updated_at_epoch_millis DESC;
 
+count:
+SELECT count(*) FROM note WHERE deleted = 0;
+
 byId:
 SELECT id, title, body, updated_at_epoch_millis FROM note WHERE id = ? AND deleted = 0;
 

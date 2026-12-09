@@ -55,13 +55,31 @@ struct NoteDetailContent: View {
             noteBody = editing.body
             seeded = true
         }
-        .onChange(of: title) { saveIfEdited() }
-        .onChange(of: noteBody) { saveIfEdited() }
+        .onChange(of: title) {
+            title = title.limited(to: Int(NoteLimits.shared.MAX_TITLE_LENGTH))
+            saveIfEdited()
+        }
+        .onChange(of: noteBody) {
+            noteBody = noteBody.limited(to: Int(NoteLimits.shared.MAX_BODY_LENGTH))
+            saveIfEdited()
+        }
     }
 
     private func saveIfEdited() {
         guard seeded, let editing, editing.title != title || editing.body != noteBody else { return }
         onEdit(title, noteBody)
+    }
+}
+
+private extension String {
+    /// The longest prefix at most `limit` UTF-16 code units long, which is how Kotlin measures a string's length.
+    func limited(to limit: Int) -> String {
+        guard utf16.count > limit else { return self }
+        var length = 0
+        return String(prefix { character in
+            length += character.utf16.count
+            return length <= limit
+        })
     }
 }
 

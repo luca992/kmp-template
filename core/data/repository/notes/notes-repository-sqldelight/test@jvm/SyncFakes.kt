@@ -19,9 +19,9 @@ internal fun inMemoryDatabase() =
 internal class SwitchableNotesApi(var server: ServerNotes) : NotesApi {
     var online = true
 
-    override suspend fun push(records: List<NoteRecord>) {
+    override suspend fun push(records: List<NoteRecord>): Set<String> {
         check(online) { UNREACHABLE }
-        server.accept(records)
+        return server.accept(records)
     }
 
     override fun subscribe(): Flow<List<NoteRecord>> = flow {

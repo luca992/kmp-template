@@ -4,8 +4,11 @@ import kotlinx.coroutines.flow.Flow
 
 /** The server's copy of the notes. A variant chooses its implementation by depending on its module. */
 interface NotesApi {
-    /** Sends [records] to the server, which keeps each one only if it is newer than its own copy. */
-    suspend fun push(records: List<NoteRecord>)
+    /**
+     * Sends [records] to the server, which keeps each one only if it is newer than its own copy. Returns the ids of the
+     * records it refused for exceeding `NoteLimits`.
+     */
+    suspend fun push(records: List<NoteRecord>): Set<String>
 
     /**
      * Every note the server has, deleted ones included, as the first list, then each change as the server accepts it.

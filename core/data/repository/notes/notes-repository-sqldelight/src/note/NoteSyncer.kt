@@ -12,14 +12,15 @@ import org.example.app.data.db.Note
 class NoteSyncer(private val database: AppDatabase, private val api: NotesApi) {
     private val notes = database.noteQueries
 
-    /** Sends the notes the server has not seen. */
+    /** Sends the notes the server has not seen. A note the server refuses stays unsynced, and goes with the next push. */
     suspend fun push() {
         val unsynced = notes.unsynced().awaitAsList()
         if (unsynced.isEmpty()) return
-        api.push(unsynced.map(Note::toRecord))
+        val refused = api.push(unsynced.map(Note::toRecord))
         database.transaction {
             // Matching the time leaves a note changed during the push unsynced, so the next push sends that change.
-            unsynced.forEach { (val id, val updatedAt = updated_at_epoch_millis) -> notes.markSynced(id, updatedAt) }
+            unsynced.filterNot { it.id in refused }
+                .forEach { (val id, val updatedAt = updated_at_epoch_millis) -> notes.markSynced(id, updatedAt) }
             notes.removeSyncedDeletions()
         }
     }

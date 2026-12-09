@@ -38,9 +38,10 @@ object GrpcNotesBindings {
 
 /** Calls NotesService with the gRPC transport the platform has. */
 private class GrpcNotesApi(private val service: NotesServiceCalls) : NotesApi {
-    override suspend fun push(records: List<NoteRecord>) {
-        records.chunked(NOTES_PER_MESSAGE).forEach { chunk -> service.push(PushRequest(chunk.map(NoteRecord::toProto))) }
-    }
+    override suspend fun push(records: List<NoteRecord>): Set<String> =
+        records.chunked(NOTES_PER_MESSAGE).flatMapTo(mutableSetOf()) { chunk ->
+            service.push(PushRequest(chunk.map(NoteRecord::toProto))).refused_ids
+        }
 
     /** Joins each list the server split across messages, and treats a silence longer than its heartbeat as a lost connection. */
     @OptIn(FlowPreview::class)

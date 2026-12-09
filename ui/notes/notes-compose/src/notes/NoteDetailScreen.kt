@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.flow.drop
-import org.example.app.presentation.notes.NoteDetailUiState
 import org.example.app.compose.components.AppButton
 import org.example.app.compose.components.AppTextField
 import org.example.app.compose.components.EmptyState
@@ -23,6 +22,8 @@ import org.example.app.compose.components.ScreenHeader
 import org.example.app.compose.theme.AppPreview
 import org.example.app.compose.theme.AppText
 import org.example.app.compose.theme.textStyle
+import org.example.app.domain.note.NoteLimits
+import org.example.app.presentation.notes.NoteDetailUiState
 
 @Composable
 fun NoteDetailScreen(
@@ -69,12 +70,14 @@ private fun NoteEditor(initial: NoteDetailUiState.Editing, onEdit: (title: Strin
             placeholder = "Title",
             style = textStyle(AppText.ScreenTitle),
             singleLine = true,
+            maxLength = NoteLimits.MAX_TITLE_LENGTH,
             modifier = Modifier.fillMaxWidth(),
         )
         AppTextField(
             state = body,
             placeholder = "Start writing",
             style = textStyle(AppText.Body),
+            maxLength = NoteLimits.MAX_BODY_LENGTH,
             modifier = Modifier.fillMaxWidth().weight(1f),
         )
     }

@@ -19,7 +19,10 @@ message PushRequest {
   repeated Note notes = 1;
 }
 
-message PushResponse {}
+message PushResponse {
+  // The notes the server refused for exceeding its limits (NoteLimits). The device keeps them unsynced.
+  repeated string refused_ids = 1;
+}
 
 message SubscribeRequest {}
 

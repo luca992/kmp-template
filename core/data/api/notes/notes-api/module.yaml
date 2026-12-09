@@ -10,6 +10,8 @@ apply:
 
 dependencies:
   - $libs.kotlinx.coroutines.core: exported
+  # NoteLimits, which the server applies.
+  - //core/domain
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test

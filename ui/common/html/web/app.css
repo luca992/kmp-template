@@ -44,6 +44,7 @@ body { margin: 0; background: var(--background); color: var(--content); }
 .row-title { font-size: 17px; font-weight: 600; }
 .row-preview { font-size: 14px; color: var(--content-muted); }
 
+.notice { margin: 0 16px 8px; font-size: 14px; color: var(--content-muted); }
 .empty { flex: 1; display: grid; place-items: center; color: var(--content-muted); }
 
 .editor { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }

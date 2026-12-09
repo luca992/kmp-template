@@ -95,6 +95,10 @@ whenever the subscription connects. While the server is unreachable, both retry 
 recently updated version of a note wins. The server keeps every note, deleted ones included, so when it comes back
 without some (the development server keeps notes in memory), devices push those notes again.
 
+`NoteLimits` caps a user at 1,000 notes, titles at 200 characters and bodies at 10,000. Creating a note stops at the
+limit and the list says why, editors stop accepting text past the limits, and the server refuses anything beyond them;
+a refused note stays on the device, unsynced, until it fits.
+
 A variant chooses its server by depending on a `NotesApi` implementation. `core/data/api/notes/notes-api-fake` keeps the
 server's notes in memory, so it is always online and never touches the network; std and pro use it. The cloud variants
 depend on `core/data/api/notes/notes-api-grpc` and name the server in `AppConfig.notesServer`.

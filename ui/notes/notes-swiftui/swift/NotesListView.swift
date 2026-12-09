@@ -34,9 +34,16 @@ struct NotesListContent: View {
                 ContentUnavailableView("No notes yet", systemImage: "note.text")
             }
         }
+        .safeAreaInset(edge: .bottom) {
+            if let message = state.noteLimitMessage {
+                Text(message).font(.footnote).foregroundStyle(.secondary).padding()
+            }
+        }
         .navigationTitle(state.appName)
         .toolbar {
-            Button("New", systemImage: "square.and.pencil", action: onCreateNote)
+            if state.noteLimitMessage == nil {
+                Button("New", systemImage: "square.and.pencil", action: onCreateNote)
+            }
         }
     }
 }
@@ -49,7 +56,21 @@ struct NotesListContent: View {
                 notes: [
                     NoteSummary(id: "1", title: "Groceries", preview: "Milk, eggs, bread"),
                     NoteSummary(id: "2", title: "Untitled", preview: ""),
-                ]
+                ],
+                noteLimitMessage: nil
+            ),
+            onCreateNote: {}
+        )
+    }
+}
+
+#Preview("At the limit") {
+    NavigationStack {
+        NotesListContent(
+            state: NotesUiState(
+                appName: "Notes",
+                notes: [NoteSummary(id: "1", title: "Groceries", preview: "Milk, eggs, bread")],
+                noteLimitMessage: "You have 1000 notes, the most allowed. Delete one to add another."
             ),
             onCreateNote: {}
         )
@@ -58,6 +79,6 @@ struct NotesListContent: View {
 
 #Preview("Empty") {
     NavigationStack {
-        NotesListContent(state: NotesUiState(appName: "Notes", notes: []), onCreateNote: {})
+        NotesListContent(state: NotesUiState(appName: "Notes", notes: [], noteLimitMessage: nil), onCreateNote: {})
     }
 }

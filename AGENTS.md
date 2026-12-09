@@ -71,7 +71,7 @@ connected, edit the UI and apply changes with MCP `reload` (or `await_reload` if
   dependency version must equal `sqldelight` in `libs.versions.toml`. `tools/wire` runs Wire's code generator the
   same way.
 - Dependencies point inward: apps → feature screens → common frontends → common presentation → domain, feature screens →
-  feature presentation → common presentation, data → domain and api, apps → API implementations → api and domain, and
+  feature presentation → common presentation, data → domain and api, apps → API implementations → api → domain, and
   servers → api. Nothing depends on an app module, presentation never depends on data, and no frontend depends on
   another.
 
@@ -115,6 +115,10 @@ connected, edit the UI and apply changes with MCP `reload` (or `await_reload` if
   push that takes longer than 30 seconds counts as failed.
 - The server keeps every note, deleted ones included, so a synced note missing from its first list is one it lost
   (it keeps notes in memory); `NoteSyncer` marks such notes unsynced, so the next push restores them.
+- `NoteLimits` bounds how many notes a user keeps and how long titles and bodies are. Use cases apply it (creating
+  stops at the limit, editing cuts text off), each frontend caps its inputs and shows why New is gone at the limit,
+  and the server refuses records beyond it. A refused note stays unsynced and goes with each later push, so it
+  reaches the server once it fits.
 - The most recently updated version of a note wins, on the device and on the server (`ServerNotes`). A change always
   gets a later time than the version it replaces, so it wins even when another device's clock is ahead. A deleted
   note stays as a record marked deleted until the deletion is pushed.
