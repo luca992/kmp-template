@@ -1,0 +1,12 @@
+# Runs Wire's code generator, as its Gradle plugin does, for modules that enable this plugin.
+# Wire has no Kotlin Toolchain support: https://square.github.io/wire/wire_compiler/
+product: jvm/amper-plugin
+
+dependencies:
+  - $libs.wire.compiler
+  # wire-compiler only needs it at run time, but the task calls its RpcRole and RpcCallStyle.
+  - $libs.wire.kotlin.generator
+
+pluginInfo:
+  id: wire
+  settingsClass: org.example.app.tools.wire.WireSettings

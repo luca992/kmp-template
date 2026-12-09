@@ -1,0 +1,27 @@
+# The notes server the cloud variants sync with: NotesService from notes.proto on Armeria, which serves plain gRPC to
+# the Android, iOS and desktop apps and gRPC-Web to the web apps on one port. It keeps the notes in memory.
+product: jvm/app
+
+apply:
+  - //templates/kotlin.module-template.yaml
+
+repositories:
+  # The tests' gRPC client comes from kotlinx-rpc's gRPC repository (see core/data/api/notes/notes-api-grpc).
+  - https://redirector.kotlinlang.org/maven/kxrpc-grpc
+
+dependencies:
+  - //core/data/api/notes/notes-proto
+  - $libs.armeria.grpc
+  - $libs.grpc.kotlin.stub
+  - $libs.logback.classic
+
+test-dependencies:
+  - //core/data/api/notes/notes-api-grpc
+  - $libs.kotlinx.coroutines.test
+
+settings:
+  jvm:
+    mainClass: org.example.app.server.notes.MainKt
+    test:
+      # Netty, under Armeria, loads a native transport and reads memory through sun.misc.Unsafe.
+      freeJvmArgs: [--enable-native-access=ALL-UNNAMED, --sun-misc-unsafe-memory-access=allow]

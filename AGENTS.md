@@ -12,7 +12,8 @@ Gradle. Run `./kotlin --help`, or `./kotlin <command> --help`, for the available
 `project.yaml`, each declared by its `module.yaml`, and share settings through `templates/*.module-template.yaml`.
 Library versions live in `libs.versions.toml`, and the Kotlin, Compose and serialization versions in the templates. The
 Kotlin version in `templates/kotlin.module-template.yaml` and `kotlin-compose-compiler-plugin` in `libs.versions.toml`
-must change together. The toolchain does not notice edits behind a symlink in `resources/`
+must change together. The kotlinx-rpc compiler plugin's version is the Kotlin version followed by `kotlinx-rpc-grpc`, so
+it changes with either. The toolchain does not notice edits behind a symlink in `resources/`
 (`core/data/db/sqldelight-db/web/sqlite`, `ui/common/html/web/app.css`): after changing those files, delete the web
 apps' `build/tasks/_<app>_buildWasmJsApp*` directories before building.
 
@@ -43,6 +44,9 @@ connected, edit the UI and apply changes with MCP `reload` (or `await_reload` if
 - `core/data/api/<name>/<name>-api` holds a backend's contract, shared by the apps and the server: the `FooApi`
   interface, its records, and the rules the server applies. Each `core/data/api/<name>/<name>-api-<backend>` module
   implements it, and a variant chooses its backend by depending on one of them.
+- `core/data/api/<name>/<name>-proto` holds a gRPC API's `.proto` file and the Kotlin Wire generates from it: the
+  messages, a client and a server interface, which the gRPC client module and the server share.
+- `server/<name>-server` holds a server (JVM). It depends on the API's contract and proto modules, never on app code.
 - Presentation and UI are grouped by layer, then by feature. Every screen belongs to a feature, notes included.
 - `core/presentation/` holds the ViewModels and their UI state, which depend on no UI toolkit because every
   frontend renders them: `common-presentation` (the ViewModel factory and what every feature shares) and a
@@ -64,10 +68,12 @@ connected, edit the UI and apply changes with MCP `reload` (or `await_reload` if
   Platform entry points only call the frontend's entry helper.
 - `tools/sqldelight` is a local toolchain plugin that runs SQLDelight's code generator, because SQLDelight has no
   official Kotlin Toolchain support (https://github.com/sqldelight/sqldelight/issues/6390). Its `gradle-plugin`
-  dependency version must equal `sqldelight` in `libs.versions.toml`.
+  dependency version must equal `sqldelight` in `libs.versions.toml`. `tools/wire` runs Wire's code generator the
+  same way.
 - Dependencies point inward: apps → feature screens → common frontends → common presentation → domain, feature screens →
-  feature presentation → common presentation, data → domain and api, and apps → API implementations → api. Nothing
-  depends on an app module, presentation never depends on data, and no frontend depends on another.
+  feature presentation → common presentation, data → domain and api, apps → API implementations → api and domain, and
+  servers → api. Nothing depends on an app module, presentation never depends on data, and no frontend depends on
+  another.
 
 ### Dependency Injection
 
@@ -90,18 +96,30 @@ connected, edit the UI and apply changes with MCP `reload` (or `await_reload` if
 - A remote API is a `FooApi` interface in `core/data/api/foo/foo-api`, with each implementation in its own module, named
   for what backs it (`FakeNotesApi`). Provider-specific types stay in the implementation module; the repository modules
   see only the interface.
+- A gRPC API is defined once, in its `.proto` file; every side sends the messages Wire generates from it. Android,
+  iOS and desktop call it with kotlinx-rpc through a `@Grpc` interface whose names match the `.proto`; web apps call
+  it over gRPC-Web through Wire's generated client; the server implements Wire's generated server interface and
+  registers each method with grpc-java, at the path Wire records from the `.proto`, which Armeria serves as gRPC and
+  gRPC-Web. The server tests call every method through the kotlinx-rpc client, so a `@Grpc` name that does not match
+  the `.proto` fails them.
+- A list longer than `NOTES_PER_MESSAGE` notes is split across messages, so no message nears gRPC's 4 MiB limit, and
+  a quiet subscription carries an empty message every `HEARTBEAT_INTERVAL`, so a client notices a lost connection.
 
 ### Sync
 
 - Notes are saved on the device first, so every change works offline. A change that must reach the server goes
   through a use case that saves it, then calls `NoteSync.requestSync()`.
-- `BackgroundNoteSync` runs `NoteSyncer` when asked and every 30 seconds, retrying with a doubling delay while the
-  server is unreachable. `NoteSyncer` sends the notes marked unsynced, then stores the server's newer ones.
+- Screens show only what is in the database. `BackgroundNoteSync` keeps `NotesApi.subscribe()` open, which sends
+  every note, then each change, and `NoteSyncer` stores what arrives. It pushes the notes marked unsynced when asked
+  and whenever the subscription connects. Both retry with a doubling delay while the server is unreachable, and a
+  push that takes longer than 30 seconds counts as failed.
+- The server keeps every note, deleted ones included, so a synced note missing from its first list is one it lost
+  (it keeps notes in memory); `NoteSyncer` marks such notes unsynced, so the next push restores them.
 - The most recently updated version of a note wins, on the device and on the server (`ServerNotes`). A change always
   gets a later time than the version it replaces, so it wins even when another device's clock is ahead. A deleted
   note stays as a record marked deleted until the deletion is pushed.
-- Pulling stores each server record with one guarded statement, never a read followed by a write, so a change made
-  while a pull runs is never overwritten.
+- Each server record is stored with one guarded statement, never a read followed by a write, so a change made while
+  records arrive is never overwritten.
 
 ### Database
 
@@ -170,11 +188,14 @@ connected, edit the UI and apply changes with MCP `reload` (or `await_reload` if
 - A variant includes a feature by depending on the feature's screen modules: `<name>-compose` from
   `<variant>-shell`, `<name>-html` from `<variant>-html`, and `<name>-swiftui` from `<variant>-swiftui`, whose
   Xcode project also adds the module's `swift/` folder as a synchronized folder.
-- To add a variant, copy `apps/std` (keeping the `resources/` symlinks), rename the modules, packages, `AppConfig`,
-  application ids, bundle ids and app names (Android `strings.xml`, iOS `Info.plist` and `PRODUCT_NAME`, web `<title>`),
-  list the new modules in `project.yaml`, and copy and rename the `.run/<app>.run.xml` IntelliJ configurations for its
-  iOS apps (file name, `name` attribute and `module` option). CI and the web site build find app modules under `apps/`
-  by name, so they pick the variant up without changes.
+- To add a variant, copy `apps/std`, or `apps/std-cloud` for one that syncs with the server (keeping the
+  `resources/` symlinks), rename the modules, packages, `AppConfig`, application ids, bundle ids and app names
+  (Android `strings.xml`, iOS `Info.plist` and `PRODUCT_NAME`, web `<title>`), list the new modules in
+  `project.yaml`, and copy and rename the `.run/<app>.run.xml` IntelliJ configurations for its iOS apps (file name,
+  `name` attribute and `module` option), except for the first iOS module in `project.yaml`, which the Kotlin
+  Toolchain plugin runs through its Xcode project and whose `.run/` file it deletes. CI builds every app module it
+  finds under `apps/`, and the web site every web app except those of variants named `*-cloud`, so neither needs
+  changes.
 
 ### Code Style
 

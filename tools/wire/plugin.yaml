@@ -1,0 +1,11 @@
+tasks:
+  generate:
+    action: !org.example.app.tools.wire.generateWireKotlin
+      protoDir: ${module.rootDir}/proto
+      outputDir: ${taskOutputDir}
+      settings: ${pluginSettings}
+
+generated:
+  sources:
+    - language: kotlin
+      directory: ${tasks.generate.action.outputDir}

@@ -1,4 +1,11 @@
 modules:
+  - apps/pro-cloud/pro-cloud-android
+  - apps/pro-cloud/pro-cloud-desktop
+  - apps/pro-cloud/pro-cloud-html
+  - apps/pro-cloud/pro-cloud-ios
+  - apps/pro-cloud/pro-cloud-shell
+  - apps/pro-cloud/pro-cloud-swiftui
+  - apps/pro-cloud/pro-cloud-web
   - apps/pro/pro-android
   - apps/pro/pro-desktop
   - apps/pro/pro-html
@@ -6,6 +13,13 @@ modules:
   - apps/pro/pro-shell
   - apps/pro/pro-swiftui
   - apps/pro/pro-web
+  - apps/std-cloud/std-cloud-android
+  - apps/std-cloud/std-cloud-desktop
+  - apps/std-cloud/std-cloud-html
+  - apps/std-cloud/std-cloud-ios
+  - apps/std-cloud/std-cloud-shell
+  - apps/std-cloud/std-cloud-swiftui
+  - apps/std-cloud/std-cloud-web
   - apps/std/std-android
   - apps/std/std-desktop
   - apps/std/std-html
@@ -15,13 +29,17 @@ modules:
   - apps/std/std-web
   - core/data/api/notes/notes-api
   - core/data/api/notes/notes-api-fake
+  - core/data/api/notes/notes-api-grpc
+  - core/data/api/notes/notes-proto
   - core/data/db/sqldelight-db
   - core/data/repository/notes/notes-repository-sqldelight
   - core/domain
   - core/presentation/common-presentation
   - core/presentation/notes-presentation
   - core/presentation/stats-presentation
+  - server/notes-server
   - tools/sqldelight
+  - tools/wire
   - ui/common/compose
   - ui/common/html
   - ui/common/swiftui
@@ -34,3 +52,4 @@ modules:
 
 plugins:
   - ./tools/sqldelight
+  - ./tools/wire

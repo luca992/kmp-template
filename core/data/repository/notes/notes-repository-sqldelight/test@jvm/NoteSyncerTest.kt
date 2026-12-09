@@ -1,6 +1,8 @@
 package org.example.app.data.note
 
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.example.app.api.notes.NoteRecord
 import org.example.app.api.notes.ServerNotes
@@ -23,10 +25,10 @@ class NoteSyncerTest {
         api.online = false
         val note = repository.create()
         repository.update(note.id, "Written offline", "")
-        assertFails { syncer.sync() }
+        assertFails { syncer.push() }
 
         api.online = true
-        syncer.sync()
+        syncer.push()
 
         assertEquals(["Written offline"], serverTitles())
     }
@@ -34,41 +36,35 @@ class NoteSyncerTest {
     @Test
     fun aNewerChangeFromAnotherDeviceReplacesTheLocalCopy() = runTest {
         val note = repository.create()
-        syncer.sync()
-        server.accept([fromAnotherDevice(note.id, "From another device", updatedAt = 2_000)])
+        syncer.push()
 
-        syncer.sync()
+        receiveWhile { server.accept([fromAnotherDevice(note.id, "From another device", updatedAt = 2_000)]) }
 
         assertEquals("From another device", repository.note(note.id).first()?.title)
     }
 
     @Test
-    fun anEditMadeWhileAPullRunsIsKeptAndSentNext() = runTest {
+    fun aLocalChangeNewerThanTheServersIsKeptAndSentNext() = runTest {
         val note = repository.create()
-        syncer.sync()
-        server.accept([fromAnotherDevice(note.id, "From another device", updatedAt = 2_000)])
-        api.whilePulling = {
-            clock.now = Instant.fromEpochMilliseconds(3_000)
-            repository.update(note.id, "Typed during the pull", "")
-        }
+        syncer.push()
+        clock.now = Instant.fromEpochMilliseconds(3_000)
+        repository.update(note.id, "Typed before the server's version arrived", "")
 
-        syncer.sync()
-        api.whilePulling = {}
-        syncer.sync()
+        receiveWhile { server.accept([fromAnotherDevice(note.id, "From another device", updatedAt = 2_000)]) }
+        syncer.push()
 
-        assertEquals("Typed during the pull", repository.note(note.id).first()?.title)
-        assertEquals(["Typed during the pull"], serverTitles())
+        assertEquals("Typed before the server's version arrived", repository.note(note.id).first()?.title)
+        assertEquals(["Typed before the server's version arrived"], serverTitles())
     }
 
     @Test
     fun anEditWinsOverTheVersionItReplacesWhenThatDevicesClockIsAhead() = runTest {
         val note = repository.create()
-        syncer.sync()
-        server.accept([fromAnotherDevice(note.id, "From a clock ahead", updatedAt = 60_000)])
-        syncer.sync()
+        syncer.push()
+        receiveWhile { server.accept([fromAnotherDevice(note.id, "From a clock ahead", updatedAt = 60_000)]) }
 
         repository.update(note.id, "Edited after it", "")
-        syncer.sync()
+        syncer.push()
 
         assertEquals(["Edited after it"], serverTitles())
     }
@@ -76,26 +72,48 @@ class NoteSyncerTest {
     @Test
     fun aDeletionReachesTheServer() = runTest {
         val note = repository.create()
-        syncer.sync()
+        syncer.push()
 
         repository.delete(note.id)
-        syncer.sync()
+        syncer.push()
 
-        assertTrue(server.changesAfter(0).records.single().deleted)
+        assertTrue(server.subscribe().first().single().deleted)
     }
 
     @Test
     fun aNoteDeletedOnAnotherDeviceIsDeletedHere() = runTest {
         val note = repository.create()
-        syncer.sync()
-        server.accept([fromAnotherDevice(note.id, "", updatedAt = 2_000, deleted = true)])
+        syncer.push()
 
-        syncer.sync()
+        receiveWhile { server.accept([fromAnotherDevice(note.id, "", updatedAt = 2_000, deleted = true)]) }
 
         assertEquals([], repository.notes.first())
     }
 
-    private suspend fun serverTitles() = server.changesAfter(0).records.map { it.title }
+    @Test
+    fun aNoteTheServerLostIsSentAgainOnceItReconnects() = runTest {
+        val note = repository.create()
+        syncer.push()
+        val restarted = ServerNotes()
+        api.server = restarted
+
+        receiveWhile {}
+        syncer.push()
+
+        assertEquals([note.id], restarted.subscribe().first().map { it.id })
+    }
+
+
+    /** Receives the server's notes, and the changes [change] makes, then stops. */
+    private suspend fun TestScope.receiveWhile(change: suspend () -> Unit) {
+        val receiving = launch { syncer.receive(onConnected = {}) }
+        testScheduler.runCurrent()
+        change()
+        testScheduler.runCurrent()
+        receiving.cancel()
+    }
+
+    private suspend fun serverTitles() = server.subscribe().first().map { it.title }
 
     private fun fromAnotherDevice(id: String, title: String, updatedAt: Long, deleted: Boolean = false) =
         NoteRecord(id, title, body = "", updatedAtEpochMillis = updatedAt, deleted = deleted)

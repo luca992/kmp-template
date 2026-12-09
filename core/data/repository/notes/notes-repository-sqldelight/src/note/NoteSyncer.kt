@@ -1,35 +1,54 @@
 package org.example.app.data.note
 
 import app.cash.sqldelight.async.coroutines.awaitAsList
-import app.cash.sqldelight.async.coroutines.awaitAsOneOrNull
 import dev.zacsweers.metro.Inject
 import org.example.app.api.notes.NoteRecord
 import org.example.app.api.notes.NotesApi
 import org.example.app.data.db.AppDatabase
 import org.example.app.data.db.Note
 
-/** One exchange with the server: sends the notes it has not seen, then stores its changes that are newer. */
+/** Moves notes between this device's database and the server, one way at a time. */
 @Inject
-class NoteSyncer(database: AppDatabase, private val api: NotesApi) {
+class NoteSyncer(private val database: AppDatabase, private val api: NotesApi) {
     private val notes = database.noteQueries
-    private val syncState = database.syncStateQueries
 
-    suspend fun sync() {
-        push()
-        pull()
-    }
-
-    private suspend fun push() {
+    /** Sends the notes the server has not seen. */
+    suspend fun push() {
         val unsynced = notes.unsynced().awaitAsList()
         if (unsynced.isEmpty()) return
         api.push(unsynced.map(Note::toRecord))
-        // Matching the time leaves a note changed during the push unsynced, so the next sync sends that change.
-        unsynced.forEach { (val id, val updatedAt = updated_at_epoch_millis) -> notes.markSynced(id, updatedAt) }
-        notes.removeSyncedDeletions()
+        database.transaction {
+            // Matching the time leaves a note changed during the push unsynced, so the next push sends that change.
+            unsynced.forEach { (val id, val updatedAt = updated_at_epoch_millis) -> notes.markSynced(id, updatedAt) }
+            notes.removeSyncedDeletions()
+        }
     }
 
-    private suspend fun pull() {
-        val (records, cursor) = api.pull(cursor = syncState.serverCursor().awaitAsOneOrNull() ?: 0)
+    /**
+     * Stores the server's notes as they arrive, until the connection ends. [onConnected] runs once the server's first
+     * list is stored, which shows it is reachable.
+     */
+    suspend fun receive(onConnected: () -> Unit) {
+        var connected = false
+        api.subscribe().collect { records ->
+            database.transaction {
+                if (!connected) markNotesTheServerLacksUnsynced(records)
+                store(records)
+            }
+            if (!connected) {
+                connected = true
+                onConnected()
+            }
+        }
+    }
+
+    /** The server keeps every note, deleted ones included, so a synced note missing from its list is one it lost. */
+    private suspend fun markNotesTheServerLacksUnsynced(serverNotes: List<NoteRecord>) {
+        val onServer = serverNotes.mapTo(HashSet(), NoteRecord::id)
+        notes.syncedIds().awaitAsList().filterNot { it in onServer }.forEach { notes.markUnsynced(it) }
+    }
+
+    private suspend fun store(records: List<NoteRecord>) {
         records.forEach { (val id, val title, val body, val updatedAt = updatedAtEpochMillis, val deleted) ->
             if (deleted) {
                 notes.applyServerDeletion(id, updatedAt)
@@ -38,8 +57,6 @@ class NoteSyncer(database: AppDatabase, private val api: NotesApi) {
                 notes.applyServerVersion(title, body, updatedAt, id)
             }
         }
-        // Stored last: a pull that stops part way is repeated, and storing a record twice changes nothing.
-        syncState.setServerCursor(cursor)
     }
 }
 

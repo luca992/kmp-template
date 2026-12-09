@@ -2,16 +2,21 @@
 androidx-activity = "1.13.0"
 androidx-lifecycle = "2.11.0"
 androidx-startup = "1.2.0"
+armeria = "1.43.1"
 compose-html-browser = "0.0.1+dev2"
 compose-html-eap = "0.0.2+dev8"
 composeunstyled = "2.10.2"
+grpc-java = "1.86.0"
+grpc-kotlin = "1.5.0"
 kotlinx-browser = "0.6.1"
 kotlinx-coroutines = "1.11.0"
+kotlinx-rpc-grpc = "0.11.0-grpc-191"
 logback = "1.6.8"
 metro = "1.6.1"
 navigation3 = "1.2.0"
 sql-psi = "0.8.1"
 sqldelight = "2.4.1"
+wire = "7.2.2"
 
 [libraries]
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "androidx-activity" }
@@ -20,17 +25,23 @@ androidx-lifecycle-viewmodel = { module = "org.jetbrains.androidx.lifecycle:life
 androidx-lifecycle-viewmodel-compose = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "androidx-lifecycle" }
 androidx-lifecycle-viewmodel-navigation3 = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "androidx-lifecycle" }
 androidx-startup-runtime = { module = "androidx.startup:startup-runtime", version.ref = "androidx-startup" }
+armeria-grpc = { module = "com.linecorp.armeria:armeria-grpc", version.ref = "armeria" }
 compose-html-browser = { module = "org.jetbrains.compose.html:kotlinx-browser-common-subset", version.ref = "compose-html-browser" }
 compose-html-core = { module = "org.jetbrains.compose.html.eap:html-core-eap", version.ref = "compose-html-eap" }
 compose-html-runtime = { module = "org.jetbrains.compose.html.eap:internal-html-core-runtime-eap", version.ref = "compose-html-eap" }
 composeunstyled = { module = "com.composables:composeunstyled", version.ref = "composeunstyled" }
 composeunstyled-platformtheme = { module = "com.composables:composeunstyled-platformtheme", version.ref = "composeunstyled" }
+grpc-kotlin-stub = { module = "io.grpc:grpc-kotlin-stub", version.ref = "grpc-kotlin" }
+grpc-okhttp = { module = "io.grpc:grpc-okhttp", version.ref = "grpc-java" }
 # Must equal the Kotlin version in templates/kotlin.module-template.yaml.
 kotlin-compose-compiler-plugin = { module = "org.jetbrains.kotlin:kotlin-compose-compiler-plugin-embeddable", version = "2.5.0" }
 kotlinx-browser = { module = "org.jetbrains.kotlinx:kotlinx-browser", version.ref = "kotlinx-browser" }
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-swing = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-swing", version.ref = "kotlinx-coroutines" }
 kotlinx-coroutines-test = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "kotlinx-coroutines" }
+# Its version is the Kotlin version, then `kotlinx-rpc-grpc`.
+kotlinx-rpc-compiler-plugin = { module = "org.jetbrains.kotlinx:kotlinx-rpc-compiler-plugin-cli", version = "2.5.0-0.11.0-grpc-191" }
+kotlinx-rpc-grpc-client = { module = "org.jetbrains.kotlinx:kotlinx-rpc-grpc-client", version.ref = "kotlinx-rpc-grpc" }
 logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "logback" }
 metro-compiler = { module = "dev.zacsweers.metro:compiler", version.ref = "metro" }
 metro-runtime = { module = "dev.zacsweers.metro:runtime", version.ref = "metro" }
@@ -47,3 +58,7 @@ sqldelight-runtime = { module = "app.cash.sqldelight:runtime", version.ref = "sq
 sqldelight-sqlite-dialect = { module = "app.cash.sqldelight:sqlite-3-38-dialect", version.ref = "sqldelight" }
 sqldelight-sqlite-driver = { module = "app.cash.sqldelight:sqlite-driver", version.ref = "sqldelight" }
 sqldelight-web-worker-driver = { module = "app.cash.sqldelight:web-worker-driver", version.ref = "sqldelight" }
+wire-compiler = { module = "com.squareup.wire:wire-compiler", version.ref = "wire" }
+wire-grpc-client = { module = "com.squareup.wire:wire-grpc-client", version.ref = "wire" }
+wire-kotlin-generator = { module = "com.squareup.wire:wire-kotlin-generator", version.ref = "wire" }
+wire-runtime = { module = "com.squareup.wire:wire-runtime", version.ref = "wire" }

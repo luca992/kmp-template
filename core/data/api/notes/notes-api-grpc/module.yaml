@@ -1,0 +1,41 @@
+# NotesApi over gRPC, for the cloud variants. Android, iOS and desktop call the server with kotlinx-rpc's gRPC client;
+# web apps call it over gRPC-Web, the form of gRPC browsers can send, through Wire's generated client.
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]
+
+aliases:
+  # The platforms kotlinx-rpc's gRPC client runs on.
+  - grpc: [android, iosArm64, iosSimulatorArm64, jvm]
+
+apply:
+  - //templates/android.module-template.yaml
+  - //templates/metro.module-template.yaml
+
+repositories:
+  # kotlinx-rpc publishes its gRPC support only here until it is released.
+  - https://redirector.kotlinlang.org/maven/kxrpc-grpc
+
+dependencies:
+  - //core/data/api/notes/notes-proto: exported
+  # AppConfig names the server.
+  - //core/domain: exported
+
+dependencies@grpc:
+  - $libs.kotlinx.rpc.grpc.client
+
+# The JVM gRPC client sends calls through a grpc-java transport; OkHttp's suits Android too.
+dependencies@android:
+  - $libs.grpc.okhttp
+
+dependencies@jvm:
+  - $libs.grpc.okhttp
+
+dependencies@wasmJs:
+  - $libs.kotlinx.browser
+
+settings:
+  kotlin:
+    compilerPlugins:
+      - id: org.jetbrains.kotlinx.rpc
+        dependency: $libs.kotlinx.rpc.compiler.plugin

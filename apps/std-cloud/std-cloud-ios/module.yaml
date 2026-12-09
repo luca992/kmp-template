@@ -1,0 +1,7 @@
+product: ios/app
+
+apply:
+  - //templates/compose.module-template.yaml
+
+dependencies:
+  - //apps/std-cloud/std-cloud-shell

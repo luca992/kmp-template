@@ -4,7 +4,7 @@ import dev.zacsweers.metro.AppScope
 import dev.zacsweers.metro.ContributesBinding
 import dev.zacsweers.metro.Inject
 import dev.zacsweers.metro.SingleIn
-import org.example.app.api.notes.NoteChanges
+import kotlinx.coroutines.flow.Flow
 import org.example.app.api.notes.NoteRecord
 import org.example.app.api.notes.NotesApi
 import org.example.app.api.notes.ServerNotes
@@ -19,5 +19,5 @@ class FakeNotesApi : NotesApi {
 
     override suspend fun push(records: List<NoteRecord>) = server.accept(records)
 
-    override suspend fun pull(cursor: Long): NoteChanges = server.changesAfter(cursor)
+    override fun subscribe(): Flow<List<NoteRecord>> = server.subscribe()
 }

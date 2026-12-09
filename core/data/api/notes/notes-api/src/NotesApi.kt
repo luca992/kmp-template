@@ -1,12 +1,17 @@
 package org.example.app.api.notes
 
+import kotlinx.coroutines.flow.Flow
+
 /** The server's copy of the notes. A variant chooses its implementation by depending on its module. */
 interface NotesApi {
     /** Sends [records] to the server, which keeps each one only if it is newer than its own copy. */
     suspend fun push(records: List<NoteRecord>)
 
-    /** The records the server accepted after [cursor], and the cursor to pass next time. */
-    suspend fun pull(cursor: Long): NoteChanges
+    /**
+     * Every note the server has, deleted ones included, as the first list, then each change as the server accepts it.
+     * Throws or completes when the connection to the server ends.
+     */
+    fun subscribe(): Flow<List<NoteRecord>>
 }
 
 /** A note as the server stores it. A deleted note stays as a record, so other devices learn of the deletion. */
@@ -17,5 +22,3 @@ data class NoteRecord(
     val updatedAtEpochMillis: Long,
     val deleted: Boolean,
 )
-
-data class NoteChanges(val records: List<NoteRecord>, val cursor: Long)

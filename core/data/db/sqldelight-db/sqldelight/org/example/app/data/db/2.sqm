@@ -1,0 +1,2 @@
+-- The server streams its notes, so there is no cursor to keep.
+DROP TABLE sync_state;

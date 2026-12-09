@@ -1,0 +1,39 @@
+// The notes server's gRPC API. Wire generates its Kotlin classes (see tools/wire), which the clients and the server
+// share.
+syntax = "proto3";
+
+package notes.v1;
+
+option java_package = "org.example.app.api.notes.proto";
+
+// A note as the server stores it, the protobuf form of NoteRecord.
+message Note {
+  string id = 1;
+  string title = 2;
+  string body = 3;
+  int64 updated_at_epoch_millis = 4;
+  bool deleted = 5;
+}
+
+message PushRequest {
+  repeated Note notes = 1;
+}
+
+message PushResponse {}
+
+message SubscribeRequest {}
+
+message Notes {
+  repeated Note notes = 1;
+  // True when the next message continues this list, which is split to keep each message small.
+  bool continued = 2;
+}
+
+// NotesApi over gRPC.
+service NotesService {
+  // Stores the notes a device changed; for each note, the most recently updated version wins.
+  rpc Push(PushRequest) returns (PushResponse);
+  // Every note the server has, deleted ones included, then each change as the server accepts it. Between changes,
+  // an empty message every HEARTBEAT_INTERVAL shows the connection is alive.
+  rpc Subscribe(SubscribeRequest) returns (stream Notes);
+}

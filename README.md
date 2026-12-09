@@ -3,7 +3,8 @@
 A Kotlin Multiplatform app template built with the [Kotlin Toolchain](https://kotlin-toolchain.org/) (no Gradle).
 One codebase ships several **variants** of a notes app through three frontends over the same Kotlin domain, data
 and ViewModels: Compose Multiplatform on Android, iOS, desktop and web, a **pure SwiftUI** iOS app, and an **HTML**
-web app (Kotlin/Wasm rendering real DOM elements).
+web app (Kotlin/Wasm rendering real DOM elements). Notes are saved on the device and sync with a server: the std and
+pro variants with an in-memory fake, and their cloud variants with a gRPC server (`server/notes-server`).
 
 **Try it live:** [luca992.github.io/kmp-template](https://luca992.github.io/kmp-template/) links every variant's web
 apps, built and deployed from `main` by the Pages workflow.
@@ -16,6 +17,7 @@ apps, built and deployed from `main` by the Pages workflow.
 | DI | [Metro](https://zacsweers.github.io/metro/) 1.6.1, compile-time, as a Kotlin compiler plugin |
 | State | AndroidX ViewModel 2.11.0 with `StateFlow`, shared by every frontend |
 | Database | SQLite through [SQLDelight](https://sqldelight.github.io/sqldelight/) 2.4.1, on every platform including web |
+| Sync | gRPC from one `.proto`: [Wire](https://square.github.io/wire/) 7.2.2 messages; [kotlinx-rpc](https://kotlin.github.io/kotlinx-rpc/) 0.11.0-grpc-191 clients on Android, iOS and desktop; gRPC-Web over `fetch` on web; an [Armeria](https://armeria.dev) 1.43.1 server |
 
 ## Layout
 
@@ -28,6 +30,9 @@ core/data/              implementations of the domain interfaces, contributed to
   api/notes/              the notes server's API: its contract and the modules that implement it
     notes-api               the notes server contract: NotesApi, its records, the rules a server applies
     notes-api-fake          a NotesApi held in memory: always online, no network
+    notes-proto             notes.proto and the Kotlin Wire generates from it, shared by the gRPC client and server
+    notes-api-grpc          a NotesApi over gRPC: kotlinx-rpc on Android, iOS and desktop, gRPC-Web on web
+server/notes-server     the notes server: NotesService on Armeria, gRPC and gRPC-Web on one port
 core/presentation/      ViewModels and UI state, rendered by every frontend
   common-presentation     the ViewModel factory
   notes-presentation      the notes feature's ViewModels
@@ -45,9 +50,11 @@ apps/std/               the standard variant
   std-html                the HTML app
   std-swiftui             the SwiftUI app
 apps/pro/               the std apps plus the stats feature
+apps/std-cloud/, apps/pro-cloud/   std and pro syncing with server/notes-server
 templates/              settings shared by module.yaml files (Kotlin, Compose, Compose HTML, Metro, Android,
                         serialization, iOS SQLite linking)
 tools/sqldelight/       local toolchain plugin that generates the SQLDelight database code
+tools/wire/             local toolchain plugin that generates the Wire protobuf and gRPC code
 ```
 
 ## How variants work
@@ -80,13 +87,35 @@ saving.
 
 ## How sync works
 
-Notes are saved on the device first, so creating, editing and deleting work offline. Each of those goes through a use
-case (`EditNoteUseCase` and its siblings) that saves locally, then asks `NoteSync` to sync. `BackgroundNoteSync`
-sends the notes the server has not seen and pulls the changes it has, on request and every 30 seconds, retrying with
-a doubling delay while the server is unreachable. The most recently updated version of a note wins.
+Every screen shows what is in the device's database, so creating, editing and deleting work offline. Each of those
+goes through a use case (`EditNoteUseCase` and its siblings) that saves locally, then asks `NoteSync` to sync.
+`BackgroundNoteSync` keeps a subscription to the server open: the server sends every note it has, then each change as
+it accepts one, and each arrives in the database, which updates the screens. Local changes are pushed when made and
+whenever the subscription connects. While the server is unreachable, both retry with a doubling delay. The most
+recently updated version of a note wins. The server keeps every note, deleted ones included, so when it comes back
+without some (the development server keeps notes in memory), devices push those notes again.
 
 A variant chooses its server by depending on a `NotesApi` implementation. `core/data/api/notes/notes-api-fake` keeps the
-server's notes in memory, so it is always online and never touches the network; std and pro use it.
+server's notes in memory, so it is always online and never touches the network; std and pro use it. The cloud variants
+depend on `core/data/api/notes/notes-api-grpc` and name the server in `AppConfig.notesServer`.
+
+## How the gRPC API works
+
+`core/data/api/notes/notes-proto/proto/notes/v1/notes.proto` defines `NotesService`: `Push`, and `Subscribe`, which
+streams. Wire generates its messages, a client and a server interface (`tools/wire` runs Wire's code generator, as
+`tools/sqldelight` runs SQLDelight's). Every side sends the same generated messages:
+
+| Side | Transport |
+| --- | --- |
+| Android, iOS, desktop | kotlinx-rpc's gRPC client, over plain gRPC, with a hand-written `@Grpc` interface that sends Wire's messages |
+| Web | gRPC-Web, which browsers can send: Wire's generated client over `fetch`, reading the response as it streams |
+| Server | Armeria, serving plain gRPC and gRPC-Web on one port, with the generated server interface implemented over `ServerNotes` |
+
+Lists longer than 50 notes are split across messages, and a quiet subscription carries an empty message every 15
+seconds, so a device notices a dropped connection and reconnects. kotlinx-rpc's gRPC support is not released yet; its
+builds come from its own repository, which `core/data/api/notes/notes-api-grpc` adds. The server keeps the notes in
+memory, so they last until it stops. Browsers open at most six plain HTTP connections to one server, and each open tab
+of a cloud web app keeps one for its subscription.
 
 ## How the HTML apps work
 
@@ -126,21 +155,28 @@ Android Studio renders them too. SwiftUI previews render in Xcode.
 ./kotlin run -m pro-swiftui -p iosSimulatorArm64  # iOS simulator, SwiftUI (also: std-swiftui)
 ./kotlin run -m pro-web                           # web, Compose (Kotlin/Wasm canvas)
 ./kotlin run -m pro-html                          # web, HTML (Kotlin/Wasm DOM)
+./kotlin run -m notes-server                      # the notes server, on port 50051, for the cloud variants
+./kotlin run -m pro-cloud-html                    # any cloud app, as above (std-cloud-*, pro-cloud-*)
 ./kotlin test -p jvm                              # tests
 scripts/build-web-site.sh                         # every web app, release build, into build/site
 python3 -m http.server -d build/site              # serve build/site at localhost:8000
 ```
 
+Cloud apps on Android reach the server on your computer after `adb reverse tcp:50051 tcp:50051`; the iOS simulator,
+desktop and web apps reach it at `localhost`.
+
 Every push to `main` builds the web apps with `scripts/build-web-site.sh` and deploys them to GitHub Pages
-(`.github/workflows/pages.yml`). CI (`.github/workflows/build.yml`) builds every app module it finds under `apps/`.
+(`.github/workflows/pages.yml`); the cloud web apps are left out, since Pages cannot run their server. CI
+(`.github/workflows/build.yml`) builds every app module it finds under `apps/`.
 
 Each `*-ios` and `*-swiftui` module has a `module.xcodeproj` that opens in Xcode. Set `DEVELOPMENT_TEAM` there to run
 on a device.
 
-In IntelliJ IDEA, the run configurations in `.run/` (`std-ios`, `pro-ios`, `std-swiftui`, `pro-swiftui`) build each
-iOS app and launch it on a simulator. The Kotlin Toolchain plugin opens only the first iOS app's Xcode project, so the
-plugin's Xcode run configurations cover only that app.
-Every web app serves on port 8080, so run one at a time from the IDE, or pass `--port` on the command line.
+In IntelliJ IDEA, the run configurations in `.run/` build each iOS app and launch it on a simulator (`std-ios`,
+`pro-swiftui`, `std-cloud-ios` and so on); IntelliJ adds the other apps' and the server's itself. The Kotlin Toolchain
+plugin opens only the first iOS app's Xcode project (`pro-cloud-ios`) and runs that app with its own configuration,
+deleting a `.run/` file of the same name, so `.run/` has none for it. Every web app serves on port 8080, so run one at
+a time from the IDE, or pass `--port` on the command line.
 
 ## Agents
 
@@ -157,5 +193,6 @@ Replace:
   `CFBundleDisplayName` and Xcode `PRODUCT_NAME`, and the web apps' `resources/index.html` `<title>`.
 - The landing page text in `scripts/build-web-site.sh`, and the live site link at the top of this README.
 - Enable GitHub Pages with GitHub Actions as its source, or delete `.github/workflows/pages.yml`.
-- The sample notes code: `Note.sq`, the notes feature (`core/presentation/notes-presentation`, `ui/notes`), and the
-  stats feature.
+- The notes server address: each cloud app's `DEVELOPMENT_SERVER`.
+- The sample notes code: `Note.sq`, `notes.proto`, the notes feature (`core/presentation/notes-presentation`,
+  `ui/notes`), and the stats feature.

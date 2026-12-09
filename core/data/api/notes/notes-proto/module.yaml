@@ -1,0 +1,19 @@
+# The notes server's gRPC API: proto/notes/v1/notes.proto and the Kotlin Wire generates from it (see tools/wire).
+# Shared by the gRPC client and the server, so both encode the same messages.
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]
+
+apply:
+  - //templates/android.module-template.yaml
+  - //templates/kotlin.module-template.yaml
+
+dependencies:
+  - //core/data/api/notes/notes-api: exported
+  - $libs.wire.runtime: exported
+  - $libs.wire.grpc.client: exported
+
+plugins:
+  wire:
+    enabled: true
+    generateServerInterfaces: true

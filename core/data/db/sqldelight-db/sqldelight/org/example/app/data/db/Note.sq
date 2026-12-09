@@ -33,11 +33,17 @@ SELECT * FROM note WHERE synced = 0;
 markSynced:
 UPDATE note SET synced = 1 WHERE id = ? AND updated_at_epoch_millis = ?;
 
+syncedIds:
+SELECT id FROM note WHERE synced = 1;
+
+markUnsynced:
+UPDATE note SET synced = 0 WHERE id = ?;
+
 removeSyncedDeletions:
 DELETE FROM note WHERE deleted = 1 AND synced = 1;
 
 -- The server's version replaces a local one unless it has a change the server has not seen that is newer. Each check
--- and write is one statement, so a change made while a pull runs is never overwritten.
+-- and write is one statement, so a change made while the server's records arrive is never overwritten.
 insertServerVersion:
 INSERT OR IGNORE INTO note(id, title, body, updated_at_epoch_millis, deleted, synced) VALUES (?, ?, ?, ?, 0, 1);
 

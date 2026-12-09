@@ -1,0 +1,17 @@
+product: android/app
+
+apply:
+  - //templates/android.module-template.yaml
+  - //templates/compose.module-template.yaml
+
+dependencies:
+  - //apps/std-cloud/std-cloud-shell
+  - $libs.androidx.activity.compose
+  - $libs.androidx.startup.runtime
+
+settings:
+  android:
+    applicationId: org.example.app.cloud
+    namespace: org.example.app.std.cloud.android
+    versionCode: 1
+    versionName: "1.0"

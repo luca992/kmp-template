@@ -1,0 +1,14 @@
+product: jvm/app
+
+apply:
+  - //templates/compose.module-template.yaml
+
+dependencies:
+  - //apps/pro-cloud/pro-cloud-shell
+  - $compose.desktop.currentOs
+  - $libs.kotlinx.coroutines.swing
+  - $libs.logback.classic
+
+settings:
+  jvm:
+    mainClass: org.example.app.pro.cloud.desktop.MainKt

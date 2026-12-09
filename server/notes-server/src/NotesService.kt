@@ -1,0 +1,40 @@
+package org.example.app.server.notes
+
+import kotlinx.coroutines.channels.SendChannel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.merge
+import org.example.app.api.notes.NoteRecord
+import org.example.app.api.notes.ServerNotes
+import org.example.app.api.notes.proto.HEARTBEAT_INTERVAL
+import org.example.app.api.notes.proto.NOTES_PER_MESSAGE
+import org.example.app.api.notes.proto.Note
+import org.example.app.api.notes.proto.Notes
+import org.example.app.api.notes.proto.NotesServiceServer
+import org.example.app.api.notes.proto.PushRequest
+import org.example.app.api.notes.proto.PushResponse
+import org.example.app.api.notes.proto.SubscribeRequest
+import org.example.app.api.notes.proto.toProto
+import org.example.app.api.notes.proto.toRecord
+
+/** NotesService from notes.proto, over [notes]. */
+class NotesService(private val notes: ServerNotes) : NotesServiceServer {
+    override suspend fun Push(request: PushRequest): PushResponse {
+        notes.accept(request.notes.map(Note::toRecord))
+        return PushResponse()
+    }
+
+    override suspend fun Subscribe(request: SubscribeRequest, response: SendChannel<Notes>) {
+        merge(notes.subscribe(), heartbeats()).collect { records ->
+            val parts = records.map(NoteRecord::toProto).chunked(NOTES_PER_MESSAGE).ifEmpty { [emptyList()] }
+            parts.forEachIndexed { index, part -> response.send(Notes(part, continued = index < parts.lastIndex)) }
+        }
+    }
+}
+
+private fun heartbeats() = flow {
+    while (true) {
+        delay(HEARTBEAT_INTERVAL)
+        emit(emptyList<NoteRecord>())
+    }
+}

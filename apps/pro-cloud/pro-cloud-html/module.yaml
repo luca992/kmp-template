@@ -1,0 +1,13 @@
+# The pro-cloud variant's HTML app (Kotlin/Wasm rendering DOM elements): its dependency graph and entry point.
+product: wasm-js/app
+
+apply:
+  - //templates/metro.module-template.yaml
+  - //templates/compose-html.module-template.yaml
+
+dependencies:
+  - //ui/common/html
+  - //ui/notes/notes-html
+  - //core/data/repository/notes/notes-repository-sqldelight
+  - //core/data/api/notes/notes-api-grpc
+  - //ui/stats/stats-html

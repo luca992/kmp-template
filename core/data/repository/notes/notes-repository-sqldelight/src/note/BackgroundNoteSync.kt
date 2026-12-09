@@ -13,14 +13,17 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import org.example.app.domain.note.NoteSync
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 
 /**
- * Syncs when asked and every [periodicSync], to fetch other devices' changes. While the server is unreachable it
- * retries with a doubling delay, so changes made offline reach the server once it is back.
+ * Keeps a subscription to the server's notes open, and pushes local changes when asked and whenever the subscription
+ * connects. While the server is unreachable both retry with a doubling delay, so changes made offline reach the server
+ * once it is back.
  */
 @SingleIn(AppScope::class)
 @ContributesBinding(AppScope::class)
@@ -28,36 +31,62 @@ import kotlin.time.Duration.Companion.seconds
 class BackgroundNoteSync(
     private val syncer: NoteSyncer,
     scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
-    private val periodicSync: Duration = 30.seconds,
 ) : NoteSync {
-    private val requests = Channel<Unit>(Channel.CONFLATED)
+    private val pushRequests = Channel<Unit>(Channel.CONFLATED)
 
     init {
-        scope.launch { requests.consumeEach { syncUntilItSucceeds() } }
-        scope.launch {
-            while (true) {
-                requestSync()
-                delay(periodicSync)
-            }
-        }
+        scope.launch { pushRequests.consumeEach { pushUntilItSucceeds() } }
+        scope.launch { stayConnected() }
     }
 
     override fun requestSync() {
-        requests.trySend(Unit)
+        pushRequests.trySend(Unit)
     }
 
-    private suspend fun syncUntilItSucceeds() {
-        var retryDelay = 1.seconds
+    private suspend fun pushUntilItSucceeds() {
+        val retryDelays = RetryDelays()
+        while (!succeeds { withTimeout(PUSH_TIMEOUT) { syncer.push() } }) {
+            // A new request ends the wait early: the subscription sends one when it connects.
+            withTimeoutOrNull(retryDelays.next()) { pushRequests.receive() }
+        }
+    }
+
+    /** The subscription ends when the connection does, so it is reopened for as long as the app runs. */
+    private suspend fun stayConnected() {
+        val retryDelays = RetryDelays()
         while (true) {
-            try {
-                syncer.sync()
-                return
-            } catch (_: Exception) {
-                // Stops when sync itself is stopped; any other failure, a timeout included, is retried.
-                currentCoroutineContext().ensureActive()
-                delay(retryDelay)
-                retryDelay = (retryDelay * 2).coerceAtMost(1.minutes)
+            succeeds {
+                syncer.receive(onConnected = {
+                    retryDelays.reset()
+                    requestSync()
+                })
             }
+            delay(retryDelays.next())
         }
     }
 }
+
+private val PUSH_TIMEOUT = 30.seconds
+
+/** Runs [attempt] and tells whether it succeeded. Rethrows only when sync itself is stopped. */
+private suspend fun succeeds(attempt: suspend () -> Unit): Boolean = try {
+    attempt()
+    true
+} catch (_: Exception) {
+    currentCoroutineContext().ensureActive()
+    false
+}
+
+/** Delays that double from a second to a minute. */
+private class RetryDelays {
+    private var next = FIRST_RETRY_DELAY
+
+    fun next(): Duration = next.also { next = (it * 2).coerceAtMost(LAST_RETRY_DELAY) }
+
+    fun reset() {
+        next = FIRST_RETRY_DELAY
+    }
+}
+
+private val FIRST_RETRY_DELAY = 1.seconds
+private val LAST_RETRY_DELAY = 1.minutes

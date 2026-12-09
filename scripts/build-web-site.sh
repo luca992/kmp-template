@@ -1,11 +1,13 @@
 #!/bin/bash
-# Builds every variant's web apps (apps/<variant>/<variant>-web and -html) in release mode into build/site: a folder
-# per app and a landing page that links them. The Pages workflow deploys it; locally,
+# Builds the web apps (apps/<variant>/<variant>-web and -html) in release mode into build/site: a folder per app and
+# a landing page that links them. Cloud variants are left out: they sync with a notes server, which Pages cannot
+# run. The Pages workflow deploys it; locally,
 # `python3 -m http.server -d build/site` serves it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-modules=(apps/*/*-web apps/*/*-html)
+modules=()
+for module in apps/*/*-web apps/*/*-html; do [[ "$module" == *-cloud-* ]] || modules+=("$module"); done
 apps=()
 for module in "${modules[@]}"; do apps+=("$(basename "$module")"); done
 
