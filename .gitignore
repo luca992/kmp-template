@@ -17,3 +17,5 @@ __pycache__/
 xcuserdata
 hs_err_pid*.log
 replay_pid*.log
+# Local settings; .env.example lists them.
+.env
