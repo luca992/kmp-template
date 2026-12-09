@@ -33,7 +33,7 @@ class SqlDelightNoteRepository(
     override suspend fun count(): Long = queries.count().awaitAsOne()
 
     override suspend fun create(): Note {
-        val note = Note(id = Uuid.random().toString(), title = "", body = "", updatedAt = clock.now())
+        val note = Note(id = Uuid.random().toString(), title = "", body = "", updatedAt = clock.now(), synced = false)
         queries.insert(note.id, note.title, note.body, note.updatedAt.toEpochMilliseconds())
         return note
     }
@@ -48,5 +48,5 @@ class SqlDelightNoteRepository(
     }
 }
 
-private fun toNote(id: String, title: String, body: String, updatedAtEpochMillis: Long) =
-    Note(id, title, body, Instant.fromEpochMilliseconds(updatedAtEpochMillis))
+private fun toNote(id: String, title: String, body: String, updatedAtEpochMillis: Long, synced: Long) =
+    Note(id, title, body, Instant.fromEpochMilliseconds(updatedAtEpochMillis), synced = synced == 1L)

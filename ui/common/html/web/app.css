@@ -8,6 +8,8 @@
     --accent: #2f5bea;
     --on-accent: #ffffff;
     --outline: #e2e2de;
+    --positive: #2e7d32;
+    --warning: #b25e00;
     font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
@@ -20,6 +22,8 @@
         --accent: #7c9bff;
         --on-accent: #0b1238;
         --outline: #2c2c2a;
+        --positive: #7cc784;
+        --warning: #f0a04b;
     }
 }
 
@@ -43,6 +47,12 @@ body { margin: 0; background: var(--background); color: var(--content); }
 .row-title, .row-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .row-title { font-size: 17px; font-weight: 600; }
 .row-preview { font-size: 14px; color: var(--content-muted); }
+.row-status { font-size: 14px; color: var(--warning); }
+
+.sync-status { display: flex; align-items: center; gap: 6px; margin: 0 16px; font-size: 14px; color: var(--content-muted); }
+.sync-status::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--content-muted); }
+.sync-status.synced::before { background: var(--positive); }
+.sync-status.waiting::before { background: var(--warning); }
 
 .notice { margin: 0 16px 8px; font-size: 14px; color: var(--content-muted); }
 .empty { flex: 1; display: grid; place-items: center; color: var(--content-muted); }

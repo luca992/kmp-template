@@ -113,6 +113,8 @@ connected, edit the UI and apply changes with MCP `reload` (or `await_reload` if
   every note, then each change, and `NoteSyncer` stores what arrives. It pushes the notes marked unsynced when asked
   and whenever the subscription connects. Both retry with a doubling delay while the server is unreachable, and a
   push that takes longer than 30 seconds counts as failed.
+- `NoteSync.connection` reports whether the server is reachable, as the subscription determines. Every frontend's notes
+  list shows it with the count of unsynced notes, marks each unsynced note, and announces changes to screen readers.
 - The server keeps every note, deleted ones included, so a synced note missing from its first list is one it lost
   (it keeps notes in memory); `NoteSyncer` marks such notes unsynced, so the next push restores them.
 - `NoteLimits` bounds how many notes a user keeps and how long titles and bodies are. Use cases apply it (creating

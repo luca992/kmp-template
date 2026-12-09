@@ -20,6 +20,11 @@ fun NotesScreen(state: NotesUiState, onNoteClick: (noteId: String) -> Unit, onCr
         title = state.appName,
         actions = { if (state.noteLimitMessage == null) AppButton(text = "New", onClick = onCreateNote) },
     )
+    P({
+        classes("sync-status", state.sync.state.name.lowercase())
+        // Screen readers announce each change of a status element.
+        attr("role", "status")
+    }) { Text(state.sync.label) }
     state.noteLimitMessage?.let { message -> P({ classes("notice") }) { Text(message) } }
     if (state.notes.isEmpty()) {
         EmptyState("No notes yet")
@@ -44,5 +49,6 @@ private fun NoteRow(note: NoteSummary, onClick: () -> Unit) {
         if (note.preview.isNotEmpty()) {
             Span({ classes("row-preview") }) { Text(note.preview) }
         }
+        note.syncLabel?.let { label -> Span({ classes("row-status") }) { Text(label) } }
     }
 }

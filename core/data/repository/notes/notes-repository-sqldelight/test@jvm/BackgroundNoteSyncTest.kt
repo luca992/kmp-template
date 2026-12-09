@@ -5,6 +5,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.example.app.api.notes.NoteRecord
 import org.example.app.api.notes.ServerNotes
+import org.example.app.domain.note.ServerConnection.Connecting
+import org.example.app.domain.note.ServerConnection.Offline
+import org.example.app.domain.note.ServerConnection.Online
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Duration.Companion.seconds
@@ -26,6 +29,18 @@ class BackgroundNoteSyncTest {
         delay(1.seconds)
 
         assertEquals(1, server.subscribe().first().size)
+    }
+
+    @Test
+    fun theConnectionIsOfflineUntilTheServerIsBack() = runTest {
+        api.online = false
+        val sync = BackgroundNoteSync(NoteSyncer(database, api), scope = backgroundScope)
+
+        assertEquals(Offline, sync.connection.first { it != Connecting })
+
+        api.online = true
+
+        assertEquals(Online, sync.connection.first { it != Offline })
     }
 
     @Test

@@ -23,6 +23,8 @@ object AppColors {
     val Accent = ThemeToken<Color>("accent")
     val OnAccent = ThemeToken<Color>("on_accent")
     val Outline = ThemeToken<Color>("outline")
+    val Positive = ThemeToken<Color>("positive")
+    val Warning = ThemeToken<Color>("warning")
 }
 
 /** Semantic aliases for the platform theme's type scale. */
@@ -47,6 +49,8 @@ private val lightColors = mapOf(
     AppColors.Accent to Color(0xFF2F5BEA),
     AppColors.OnAccent to Color(0xFFFFFFFF),
     AppColors.Outline to Color(0xFFE2E2DE),
+    AppColors.Positive to Color(0xFF2E7D32),
+    AppColors.Warning to Color(0xFFB25E00),
 )
 
 private val darkColors = mapOf(
@@ -57,6 +61,8 @@ private val darkColors = mapOf(
     AppColors.Accent to Color(0xFF7C9BFF),
     AppColors.OnAccent to Color(0xFF0B1238),
     AppColors.Outline to Color(0xFF2C2C2A),
+    AppColors.Positive to Color(0xFF7CC784),
+    AppColors.Warning to Color(0xFFF0A04B),
 )
 
 val AppTheme = buildPlatformTheme {

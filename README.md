@@ -95,6 +95,11 @@ whenever the subscription connects. While the server is unreachable, both retry 
 recently updated version of a note wins. The server keeps every note, deleted ones included, so when it comes back
 without some (the development server keeps notes in memory), devices push those notes again.
 
+The notes list shows the sync status under its title, with a green, amber or grey dot: "Synced", "Connecting…" or
+"Offline", and how many listed notes the server lacks, each of which is marked "Not synced". Screen readers announce
+each change. `NoteSync.connection` comes from the subscription: online from the server's first list until the
+subscription ends, which 45 seconds without a message from the server also causes.
+
 `NoteLimits` caps a user at 1,000 notes, titles at 200 characters and bodies at 10,000. Creating a note stops at the
 limit and the list says why, editors stop accepting text past the limits, and the server refuses anything beyond them;
 a refused note stays on the device, unsynced, until it fits.
