@@ -14,6 +14,7 @@ import kotlinx.coroutines.test.setMain
 import org.example.app.domain.config.AppConfig
 import org.example.app.domain.note.Note
 import org.example.app.domain.note.NoteRepository
+import org.example.app.domain.note.usecase.CreateNoteUseCase
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -33,7 +34,7 @@ class NotesViewModelTest {
         val repository = InMemoryNoteRepository(
             Note(id = "1", title = "", body = "\n\nFirst line\nSecond line", updatedAt = Instant.DISTANT_PAST),
         )
-        val viewModel = NotesViewModel(repository, AppConfig(appName = "Notes", applicationId = "test"))
+        val viewModel = NotesViewModel(repository, CreateNoteUseCase(repository, sync = {}), AppConfig(appName = "Notes", applicationId = "test"))
 
         val summary = viewModel.state.first { it.notes.isNotEmpty() }.notes.single()
 

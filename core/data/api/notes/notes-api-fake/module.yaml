@@ -1,0 +1,12 @@
+# A NotesApi that keeps the server's notes in memory: always online, never on the network. Variants without a real
+# backend depend on it.
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]
+
+apply:
+  - //templates/android.module-template.yaml
+  - //templates/metro.module-template.yaml
+
+dependencies:
+  - //core/data/api/notes/notes-api: exported

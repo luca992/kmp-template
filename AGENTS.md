@@ -33,13 +33,16 @@ connected, edit the UI and apply changes with MCP `reload` (or `await_reload` if
 
 ### Modules
 
-- `core/domain` holds models and repository interfaces. It depends on nothing but the standard library and
-  coroutines.
+- `core/domain` holds models, repository interfaces and use cases. It depends on nothing but the standard library,
+  coroutines and Metro's annotations.
 - `core/data/` implements the domain interfaces, grouped by kind. `db/` holds the databases: `sqldelight-db`, the SQLite
   schema, its migrations and each platform's driver. `repository/<name>/` holds each repository's implementations, one
-  module each, named for what backs it and depending only on that (`notes-repository-sqldelight`). They are the only
-  modules that model external systems (storage, network, platform services), and their code links to the spec it
-  follows.
+  module each, named for what backs it and depending only on that (`notes-repository-sqldelight`, with the sync that
+  keeps it in step with a server). `api/<name>/` holds each server API's modules. They are the only modules that model
+  external systems, and their code links to the spec it follows.
+- `core/data/api/<name>/<name>-api` holds a backend's contract, shared by the apps and the server: the `FooApi`
+  interface, its records, and the rules the server applies. Each `core/data/api/<name>/<name>-api-<backend>` module
+  implements it, and a variant chooses its backend by depending on one of them.
 - Presentation and UI are grouped by layer, then by feature. Every screen belongs to a feature, notes included.
 - `core/presentation/` holds the ViewModels and their UI state, which depend on no UI toolkit because every
   frontend renders them: `common-presentation` (the ViewModel factory and what every feature shares) and a
@@ -63,8 +66,8 @@ connected, edit the UI and apply changes with MCP `reload` (or `await_reload` if
   official Kotlin Toolchain support (https://github.com/sqldelight/sqldelight/issues/6390). Its `gradle-plugin`
   dependency version must equal `sqldelight` in `libs.versions.toml`.
 - Dependencies point inward: apps → feature screens → common frontends → common presentation → domain, feature screens →
-  feature presentation → common presentation, and data → domain. Nothing depends on an app module, presentation never
-  depends on data, and no frontend depends on another.
+  feature presentation → common presentation, data → domain and api, and apps → API implementations → api. Nothing
+  depends on an app module, presentation never depends on data, and no frontend depends on another.
 
 ### Dependency Injection
 
@@ -84,8 +87,21 @@ connected, edit the UI and apply changes with MCP `reload` (or `await_reload` if
 - A use case is a `FooUseCase` class in its domain concept's `usecase` package (`domain.note.usecase`), with one
   `operator fun invoke` and no other public members. It transforms data or coordinates several dependencies; it never
   only delegates to a single dependency.
-- A remote API is a `FooApi` interface in `core/data/api/foo/foo-api` with a `KtorFooApi` implementation beside it. Keep
-  code provider-neutral: provider-specific types stay in the implementation module.
+- A remote API is a `FooApi` interface in `core/data/api/foo/foo-api`, with each implementation in its own module, named
+  for what backs it (`FakeNotesApi`). Provider-specific types stay in the implementation module; the repository modules
+  see only the interface.
+
+### Sync
+
+- Notes are saved on the device first, so every change works offline. A change that must reach the server goes
+  through a use case that saves it, then calls `NoteSync.requestSync()`.
+- `BackgroundNoteSync` runs `NoteSyncer` when asked and every 30 seconds, retrying with a doubling delay while the
+  server is unreachable. `NoteSyncer` sends the notes marked unsynced, then stores the server's newer ones.
+- The most recently updated version of a note wins, on the device and on the server (`ServerNotes`). A change always
+  gets a later time than the version it replaces, so it wins even when another device's clock is ahead. A deleted
+  note stays as a record marked deleted until the deletion is pushed.
+- Pulling stores each server record with one guarded statement, never a read followed by a write, so a change made
+  while a pull runs is never overwritten.
 
 ### Database
 
@@ -97,8 +113,8 @@ connected, edit the UI and apply changes with MCP `reload` (or `await_reload` if
 - Repositories map rows to domain models with a mapper function (`newestFirst(::toNote)`). Generated row types never
   leave the data modules.
 - Match column nullability to the Kotlin type rather than forcing a nullable value non-null with `!!`.
-- Change a released schema with a numbered migration (`<version>.sqm`) next to the `.sq` files, never by editing
-  its `CREATE TABLE`.
+- Change a released schema with a numbered migration (`<version>.sqm` upgrades a database from that version) next to
+  the `.sq` files, and change the `.sq` file's `CREATE TABLE` to match, since new databases are created from it.
 - Each platform opens its driver in its `actual fun openSqlDriver` in `core/data/db/sqldelight-db/src@<platform>/db`.
   Wiring that lives outside the data modules, which a new app module must copy from `apps/std`:
   - Android apps register `ApplicationContextInitializer` in their manifest; the toolchain does not merge library

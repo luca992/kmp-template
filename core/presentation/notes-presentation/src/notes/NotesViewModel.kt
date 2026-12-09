@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 import org.example.app.domain.config.AppConfig
 import org.example.app.domain.note.Note
 import org.example.app.domain.note.NoteRepository
+import org.example.app.domain.note.usecase.CreateNoteUseCase
 
 data class NotesUiState(
     val appName: String,
@@ -35,7 +36,8 @@ data class NoteSummary(
 @ViewModelKey
 @Inject
 class NotesViewModel(
-    private val repository: NoteRepository,
+    repository: NoteRepository,
+    private val createNoteUseCase: CreateNoteUseCase,
     config: AppConfig,
 ) : ViewModel() {
     val state: StateFlow<NotesUiState> = repository.notes
@@ -43,7 +45,7 @@ class NotesViewModel(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotesUiState(config.appName, []))
 
     fun createNote(onCreated: (noteId: String) -> Unit) {
-        viewModelScope.launch { onCreated(repository.create().id) }
+        viewModelScope.launch { onCreated(createNoteUseCase().id) }
     }
 }
 

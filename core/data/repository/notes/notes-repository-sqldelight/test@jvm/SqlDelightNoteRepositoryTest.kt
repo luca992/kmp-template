@@ -34,6 +34,18 @@ class SqlDelightNoteRepositoryTest {
     }
 
     @Test
+    @Suppress("SqlNoDataSourceInspection") // Hand-written SQL for the first schema version, which no .sq file holds now.
+    fun aDatabaseFromTheFirstSchemaVersionKeepsItsNotesAfterTheUpgrade() = runTest {
+        JdbcSqliteDriver(databaseUrl).use { driver ->
+            driver.execute(null, "CREATE TABLE note (id TEXT NOT NULL PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, updated_at_epoch_millis INTEGER NOT NULL)", 0)
+            driver.execute(null, "INSERT INTO note VALUES ('kept', 'Before the upgrade', '', 0)", 0)
+            driver.execute(null, "PRAGMA user_version = 1", 0)
+        }
+
+        assertEquals(["Before the upgrade"], openRepository().notes.first().map { it.title })
+    }
+
+    @Test
     fun theMostRecentlyUpdatedNoteComesFirst() = runTest {
         val repository = openRepository()
         val older = repository.create()

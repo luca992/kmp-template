@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.example.app.domain.note.NoteRepository
+import org.example.app.domain.note.usecase.DeleteNoteUseCase
+import org.example.app.domain.note.usecase.EditNoteUseCase
 
 sealed interface NoteDetailUiState {
     data object Loading : NoteDetailUiState
@@ -27,19 +29,21 @@ sealed interface NoteDetailUiState {
 @AssistedInject
 class NoteDetailViewModel(
     @Assisted private val noteId: String,
-    private val repository: NoteRepository,
+    repository: NoteRepository,
+    private val editNote: EditNoteUseCase,
+    private val deleteNote: DeleteNoteUseCase,
 ) : ViewModel() {
     val state: StateFlow<NoteDetailUiState> = repository.note(noteId)
         .map { note -> if (note == null) NoteDetailUiState.Missing else NoteDetailUiState.Editing(note.title, note.body) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NoteDetailUiState.Loading)
 
     fun edit(title: String, body: String) {
-        viewModelScope.launch { repository.update(noteId, title, body) }
+        viewModelScope.launch { editNote(noteId, title, body) }
     }
 
     fun delete(onDeleted: () -> Unit) {
         viewModelScope.launch {
-            repository.delete(noteId)
+            deleteNote(noteId)
             onDeleted()
         }
     }

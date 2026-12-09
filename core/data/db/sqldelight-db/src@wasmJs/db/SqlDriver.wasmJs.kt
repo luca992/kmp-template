@@ -79,13 +79,20 @@ private class SchemaMigratingDriver(
     }
 }
 
-/** Brings the schema to its current version, tracked in `PRAGMA user_version` as the other drivers do. */
+/**
+ * Brings the schema to its current version, tracked in `PRAGMA user_version` as the other drivers do. One transaction
+ * holds the whole upgrade, so a tab closed part way leaves the previous version intact.
+ */
 private suspend fun SqlDriver.createOrMigrate(schema: SqlSchema<QueryResult.AsyncValue<Unit>>) {
     val version = awaitQuery(null, "PRAGMA user_version", { cursor -> cursor.next().await(); cursor.getLong(0) ?: 0L }, 0)
-    when {
-        version == 0L -> schema.awaitCreate(this)
-        version < schema.version -> schema.awaitMigrate(this, version, schema.version)
-        else -> return
+    if (version >= schema.version) return
+    await(null, "BEGIN IMMEDIATE", 0)
+    try {
+        if (version == 0L) schema.awaitCreate(this) else schema.awaitMigrate(this, version, schema.version)
+        await(null, "PRAGMA user_version = ${schema.version}", 0)
+        await(null, "COMMIT", 0)
+    } catch (failure: Throwable) {
+        await(null, "ROLLBACK", 0)
+        throw failure
     }
-    await(null, "PRAGMA user_version = ${schema.version}", 0)
 }

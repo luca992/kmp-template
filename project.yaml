@@ -13,6 +13,8 @@ modules:
   - apps/std/std-shell
   - apps/std/std-swiftui
   - apps/std/std-web
+  - core/data/api/notes/notes-api
+  - core/data/api/notes/notes-api-fake
   - core/data/db/sqldelight-db
   - core/data/repository/notes/notes-repository-sqldelight
   - core/domain

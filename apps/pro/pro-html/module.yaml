@@ -9,4 +9,5 @@ dependencies:
   - //ui/common/html
   - //ui/notes/notes-html
   - //core/data/repository/notes/notes-repository-sqldelight
+  - //core/data/api/notes/notes-api-fake
   - //ui/stats/stats-html

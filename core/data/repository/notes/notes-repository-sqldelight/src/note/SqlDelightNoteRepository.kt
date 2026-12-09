@@ -39,8 +39,9 @@ class SqlDelightNoteRepository(
         queries.update(title, body, clock.now().toEpochMilliseconds(), id)
     }
 
+    /** Keeps the note as a record marked deleted until the deletion is pushed. */
     override suspend fun delete(id: String) {
-        queries.delete(id)
+        queries.markDeleted(clock.now().toEpochMilliseconds(), id)
     }
 }
 

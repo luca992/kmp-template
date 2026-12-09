@@ -1,11 +1,11 @@
-# Models and repository interfaces. Pure Kotlin: no Compose, no DI, no I/O.
+# Models, repository interfaces and use cases. No UI and no I/O; Metro only for @Inject on use cases.
 product:
   type: kmp/lib
   platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]
 
 apply:
   - //templates/android.module-template.yaml
-  - //templates/kotlin.module-template.yaml
+  - //templates/metro.module-template.yaml
 
 dependencies:
   - $libs.kotlinx.coroutines.core: exported

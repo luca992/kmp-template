@@ -10,6 +10,7 @@ dependencies:
   - //ui/common/swiftui
   - //ui/notes/notes-swiftui
   - //core/data/repository/notes/notes-repository-sqldelight
+  - //core/data/api/notes/notes-api-fake
 
 settings:
   kotlin:

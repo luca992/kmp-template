@@ -12,4 +12,5 @@ dependencies:
   - //ui/common/compose: exported
   - //ui/notes/notes-compose
   - //core/data/repository/notes/notes-repository-sqldelight
+  - //core/data/api/notes/notes-api-fake
 

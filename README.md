@@ -20,11 +20,14 @@ apps, built and deployed from `main` by the Pages workflow.
 ## Layout
 
 ```
-core/domain             models and repository interfaces
+core/domain             models, repository interfaces and use cases
 core/data/              implementations of the domain interfaces, contributed to the graph with Metro
   db/sqldelight-db        the SQLite database through SQLDelight: schema, migrations, each platform's driver
   repository/notes/       the notes repository's implementations
-    notes-repository-sqldelight  SqlDelightNoteRepository
+    notes-repository-sqldelight  SqlDelightNoteRepository and its sync
+  api/notes/              the notes server's API: its contract and the modules that implement it
+    notes-api               the notes server contract: NotesApi, its records, the rules a server applies
+    notes-api-fake          a NotesApi held in memory: always online, no network
 core/presentation/      ViewModels and UI state, rendered by every frontend
   common-presentation     the ViewModel factory
   notes-presentation      the notes feature's ViewModels
@@ -74,6 +77,16 @@ opens its own driver:
 On web the database persists across reloads. Each app keeps its own storage pool, so apps served from one origin
 never contend; when an app opens in a second tab, the newer tab takes its database over and the older tab stops
 saving.
+
+## How sync works
+
+Notes are saved on the device first, so creating, editing and deleting work offline. Each of those goes through a use
+case (`EditNoteUseCase` and its siblings) that saves locally, then asks `NoteSync` to sync. `BackgroundNoteSync`
+sends the notes the server has not seen and pulls the changes it has, on request and every 30 seconds, retrying with
+a doubling delay while the server is unreachable. The most recently updated version of a note wins.
+
+A variant chooses its server by depending on a `NotesApi` implementation. `core/data/api/notes/notes-api-fake` keeps the
+server's notes in memory, so it is always online and never touches the network; std and pro use it.
 
 ## How the HTML apps work
 

@@ -2,22 +2,48 @@ CREATE TABLE note (
   id TEXT NOT NULL PRIMARY KEY,
   title TEXT NOT NULL,
   body TEXT NOT NULL,
-  updated_at_epoch_millis INTEGER NOT NULL
+  updated_at_epoch_millis INTEGER NOT NULL,
+  deleted INTEGER NOT NULL DEFAULT 0,
+  synced INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX note_updated_at ON note(updated_at_epoch_millis);
 
 newestFirst:
-SELECT * FROM note ORDER BY updated_at_epoch_millis DESC;
+SELECT id, title, body, updated_at_epoch_millis FROM note WHERE deleted = 0 ORDER BY updated_at_epoch_millis DESC;
 
 byId:
-SELECT * FROM note WHERE id = ?;
+SELECT id, title, body, updated_at_epoch_millis FROM note WHERE id = ? AND deleted = 0;
 
 insert:
 INSERT INTO note(id, title, body, updated_at_epoch_millis) VALUES (?, ?, ?, ?);
 
+-- A change is always later than the version it replaces, even when that version came from a device whose clock is
+-- ahead, so the change wins when the server compares them.
 update:
-UPDATE note SET title = ?, body = ?, updated_at_epoch_millis = ? WHERE id = ?;
+UPDATE note SET title = :title, body = :body, updated_at_epoch_millis = MAX(:now, updated_at_epoch_millis + 1), synced = 0
+WHERE id = :id;
 
-delete:
-DELETE FROM note WHERE id = ?;
+markDeleted:
+UPDATE note SET deleted = 1, synced = 0, updated_at_epoch_millis = MAX(:now, updated_at_epoch_millis + 1) WHERE id = :id;
+
+unsynced:
+SELECT * FROM note WHERE synced = 0;
+
+markSynced:
+UPDATE note SET synced = 1 WHERE id = ? AND updated_at_epoch_millis = ?;
+
+removeSyncedDeletions:
+DELETE FROM note WHERE deleted = 1 AND synced = 1;
+
+-- The server's version replaces a local one unless it has a change the server has not seen that is newer. Each check
+-- and write is one statement, so a change made while a pull runs is never overwritten.
+insertServerVersion:
+INSERT OR IGNORE INTO note(id, title, body, updated_at_epoch_millis, deleted, synced) VALUES (?, ?, ?, ?, 0, 1);
+
+applyServerVersion:
+UPDATE note SET title = :title, body = :body, updated_at_epoch_millis = :updatedAt, deleted = 0, synced = 1
+WHERE id = :id AND (synced = 1 OR updated_at_epoch_millis <= :updatedAt);
+
+applyServerDeletion:
+DELETE FROM note WHERE id = :id AND (synced = 1 OR updated_at_epoch_millis <= :updatedAt);
