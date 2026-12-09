@@ -380,6 +380,20 @@ sys.exit(int(os.environ.get('REVIEW_EXIT', '0')))
                                              transcript_path=str(self.transcript), tool_input={'command': command}))
         self.assertIn('+first', (self.root / 'prompt').read_text())
 
+    def test_a_subagents_commit_is_reviewed_with_its_own_checks(self):
+        agent = self.transcript.with_suffix('') / 'subagents' / 'agent-abc.jsonl'
+        agent.parent.mkdir(parents=True)
+        agent.write_text(json.dumps({'type': 'assistant', 'message': {'content': [
+            {'type': 'tool_use', 'name': 'Bash', 'id': 'check', 'input': {'command': './kotlin test -m domain -p jvm'}}]}}) + '\n'
+            + json.dumps({'type': 'user', 'message': {'content': [
+                {'type': 'tool_result', 'tool_use_id': 'check', 'content': '15 tests successful'}]}}) + '\n')
+        self.assert_allowed(self.codex_event('PreToolUse', client='claude', transcript_path=str(self.transcript),
+                                             agent_id='abc'))
+        prompt = (self.root / 'prompt').read_text()
+        self.assertIn('Review changes', prompt)
+        self.assertIn('15 tests successful', prompt)
+        self.assertIn(str(agent), prompt)
+
     def test_claude_adapter_uses_existing_transcript(self):
         self.assert_allowed(self.codex_event('PreToolUse', client='claude', transcript_path=str(self.transcript)))
         self.assertIn('Review changes', (self.root / 'prompt').read_text())
