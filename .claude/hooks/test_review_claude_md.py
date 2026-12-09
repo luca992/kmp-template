@@ -209,6 +209,22 @@ sys.exit(int(os.environ.get('REVIEW_EXIT', '0')))
         self.assert_denied(self.invoke())
         self.assertFalse((self.root / 'calls').exists())
 
+    def test_another_remotes_main_branch_is_the_default_base(self):
+        self.git('update-ref', '-d', 'refs/remotes/origin/main')
+        self.git('remote', 'add', 'upstream', 'https://example.com/repo.git')
+        self.git('update-ref', 'refs/remotes/upstream/main', 'HEAD')
+        self.assert_allowed(self.invoke())
+        prompt = (self.root / 'prompt').read_text()
+        self.assertIn('+first', prompt)
+        self.assertNotIn('+Review the diff.', prompt)
+
+    def test_an_orphan_branch_is_reviewed_in_full(self):
+        self.git('checkout', '-q', '--orphan', 'fresh')
+        self.assert_allowed(self.invoke())
+        prompt = (self.root / 'prompt').read_text()
+        self.assertIn('+Review the diff.', prompt)
+        self.assertIn('+first', prompt)
+
     def test_commands_that_can_change_the_reviewed_tree_block(self):
         for command in ('git commit -am "change"', 'git commit change', 'git add change && git commit',
                         'git -C /tmp commit', 'git commit -m "$(git add change)"',
@@ -355,6 +371,14 @@ sys.exit(int(os.environ.get('REVIEW_EXIT', '0')))
         self.assertEqual(self.calls(), 3)
         self.assertEqual([(self.root / f'client-{i}').read_text() for i in range(1, 4)],
                          ['claude', 'codex', 'grok'])
+
+    def test_a_commit_into_another_directory_is_reviewed_by_its_repository(self):
+        elsewhere = tempfile.TemporaryDirectory()
+        self.addCleanup(elsewhere.cleanup)
+        command = f'git -C {self.root} commit -m "change"'
+        self.assert_allowed(self.codex_event('PreToolUse', client='claude', cwd=elsewhere.name,
+                                             transcript_path=str(self.transcript), tool_input={'command': command}))
+        self.assertIn('+first', (self.root / 'prompt').read_text())
 
     def test_claude_adapter_uses_existing_transcript(self):
         self.assert_allowed(self.codex_event('PreToolUse', client='claude', transcript_path=str(self.transcript)))
