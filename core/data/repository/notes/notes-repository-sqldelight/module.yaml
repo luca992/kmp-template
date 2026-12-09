@@ -14,8 +14,8 @@ dependencies:
 
 test-dependencies:
   - $libs.kotlinx.coroutines.test
-  # The sync's tests run it against this store and the server's rules.
-  - //core/data/api/notes/notes-server-rules
+  # The sync's tests run it against this database and the server's store and rules.
+  - //server/notes-server-core
 
 test-dependencies@jvm:
   - $libs.sqldelight.sqlite.driver

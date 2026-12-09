@@ -30,7 +30,8 @@
 - A server API is a `FooApi` interface in `core/domain`, in domain types, implemented in `core/data/api/<name>/`
   modules: one over the real transport, and a fake that needs no server. Transport types and statuses never leave the
   implementation module.
-- A server in `server/` and the API's fake apply the same rules, from a shared module.
+- A server in `server/` and the API's fake apply the same rules, from a shared `server/` module, where use cases hold
+  the rules over a store that only stores, as in the app.
 
 ### Module Restrictions
 

@@ -1,4 +1,4 @@
-# ServerNotes, the rules a notes server applies, which the fake API and the real server share.
+# The notes a server keeps and the rules it accepts them by, which the notes server and the fake NotesApi share.
 product:
   type: kmp/lib
   platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]

@@ -30,7 +30,6 @@ modules:
   - core/data/api/notes/notes-api-fake
   - core/data/api/notes/notes-api-grpc
   - core/data/api/notes/notes-proto
-  - core/data/api/notes/notes-server-rules
   - core/data/db/sqldelight-db
   - core/data/repository/notes/notes-repository-sqldelight
   - core/domain
@@ -38,6 +37,7 @@ modules:
   - core/presentation/notes-presentation
   - core/presentation/stats-presentation
   - server/notes-server
+  - server/notes-server-core
   - tools/sqldelight
   - tools/wire
   - ui/common/compose

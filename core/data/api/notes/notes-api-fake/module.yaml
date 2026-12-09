@@ -9,4 +9,5 @@ apply:
   - //templates/metro.module-template.yaml
 
 dependencies:
-  - //core/data/api/notes/notes-server-rules: exported
+  # The store and rules the notes server applies, so the fake behaves as it does.
+  - //server/notes-server-core: exported
