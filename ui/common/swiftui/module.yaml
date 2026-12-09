@@ -1,0 +1,11 @@
+# The SwiftUI frontend's common parts: the Kotlin bridge in src/ that gives Swift typed ViewModels, and in swift/ what
+# every feature's SwiftUI views use. Each app's Xcode project includes swift/ as a synchronized folder.
+product:
+  type: kmp/lib
+  platforms: [iosArm64, iosSimulatorArm64]
+
+apply:
+  - //templates/metro.module-template.yaml
+
+dependencies:
+  - //core/presentation/common-presentation: exported

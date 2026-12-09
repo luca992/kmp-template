@@ -1,0 +1,7 @@
+product: wasm-js/app
+
+apply:
+  - //templates/compose.module-template.yaml
+
+dependencies:
+  - //apps/pro/pro-shell

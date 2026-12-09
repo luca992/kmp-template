@@ -1,0 +1,10 @@
+# Applied by every app and library module, so they compile with one Kotlin version and set of language features.
+settings:
+  kotlin:
+    version: 2.5.0
+    # Experimental features that make code read more plainly: enum entries and sealed subtypes without their
+    # type's name where the type is known, `[...]` collection literals, and `companion {}` blocks and extensions.
+    freeCompilerArgs:
+      - -Xcontext-sensitive-resolution
+      - -Xcollection-literals
+      - -Xcompanion-blocks-and-extensions

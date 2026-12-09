@@ -1,0 +1,25 @@
+[mcp_servers.compose-hot-reload]
+command = "./kotlin"
+args = ["compose-hot-reload-mcp-server"]
+
+[mcp_servers.klibs]
+url = "https://api.klibs.io/mcp"
+
+[[hooks.UserPromptSubmit]]
+[[hooks.UserPromptSubmit.hooks]]
+type = "command"
+command = 'python3 "$(git rev-parse --show-toplevel)/scripts/agent-review-hook.py" codex || { echo "Review hook failed" >&2; exit 2; }'
+
+[[hooks.PostToolUse]]
+matcher = "^Bash$"
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = 'python3 "$(git rev-parse --show-toplevel)/scripts/agent-review-hook.py" codex || { echo "Review hook failed" >&2; exit 2; }'
+
+[[hooks.PreToolUse]]
+matcher = "^Bash$"
+[[hooks.PreToolUse.hooks]]
+type = "command"
+command = 'python3 "$(git rev-parse --show-toplevel)/scripts/agent-review-hook.py" codex || { echo "Review hook failed" >&2; exit 2; }'
+timeout = 1800
+statusMessage = "Checking commit review"

@@ -1,0 +1,7 @@
+apply:
+  - //templates/kotlin.module-template.yaml
+
+settings:
+  compose:
+    enabled: true
+    version: 1.13.0

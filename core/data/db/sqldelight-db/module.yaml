@@ -1,0 +1,38 @@
+# The app's SQLite database through SQLDelight: the schema and migrations in sqldelight/, from which
+# tools/sqldelight generates AppDatabase, and each platform's driver. Repositories stored with SQLDelight depend on it.
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]
+
+apply:
+  - //templates/ios-sqlite.module-template.yaml
+  - //templates/android.module-template.yaml
+  - //templates/metro.module-template.yaml
+
+dependencies:
+  - //core/domain: exported
+  - $libs.sqldelight.runtime: exported
+  - $libs.sqldelight.async.extensions: exported
+
+dependencies@android:
+  - $libs.sqldelight.android.driver
+  - $libs.androidx.startup.runtime
+
+dependencies@ios:
+  - $libs.sqldelight.native.driver
+
+dependencies@jvm:
+  - $libs.sqldelight.sqlite.driver
+
+dependencies@wasmJs:
+  - $libs.sqldelight.web.worker.driver
+  - $libs.kotlinx.browser
+
+# Generates AppDatabase from sqldelight/**/*.sq (see tools/sqldelight). Async because the web
+# driver is; the other drivers run the same suspending API.
+plugins:
+  sqldelight:
+    enabled: true
+    packageName: org.example.app.data.db
+    className: AppDatabase
+    generateAsync: true

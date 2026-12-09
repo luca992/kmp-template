@@ -1,0 +1,13 @@
+# Compose HTML on Kotlin/Wasm. Applies the Compose compiler without enabling `compose`, whose resources pull in Compose
+# UI and Skia. The early access build comes from JetBrains' development repository.
+apply:
+  - //templates/kotlin.module-template.yaml
+
+repositories:
+  - https://packages.jetbrains.team/maven/p/cmp/dev
+
+settings:
+  kotlin:
+    compilerPlugins:
+      - id: androidx.compose.compiler.plugins.kotlin
+        dependency: $libs.kotlin.compose.compiler.plugin

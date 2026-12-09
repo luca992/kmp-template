@@ -1,0 +1,16 @@
+* text=auto
+
+*.sh text eol=lf
+*.bat text eol=crlf
+
+*.png binary
+*.wasm binary
+
+# Kotlin CLI wrapper without extension
+kotlin text eol=lf
+
+# Not counted in GitHub's language stats: the vendored SQLite wasm build and the generated toolchain wrappers.
+core/data/db/sqldelight-db/web/sqlite/sqlite3.mjs linguist-vendored
+core/data/db/sqldelight-db/web/sqlite/sqlite3.wasm linguist-vendored
+kotlin linguist-vendored
+kotlin.bat linguist-vendored

@@ -1,0 +1,12 @@
+# The notes feature's HTML pages: the list, at the root page, and each note's editor.
+product:
+  type: kmp/lib
+  platforms: [wasmJs]
+
+apply:
+  - //templates/metro.module-template.yaml
+  - //templates/compose-html.module-template.yaml
+
+dependencies:
+  - //ui/common/html
+  - //core/presentation/notes-presentation: exported

@@ -1,0 +1,34 @@
+modules:
+  - apps/pro/pro-android
+  - apps/pro/pro-desktop
+  - apps/pro/pro-html
+  - apps/pro/pro-ios
+  - apps/pro/pro-shell
+  - apps/pro/pro-swiftui
+  - apps/pro/pro-web
+  - apps/std/std-android
+  - apps/std/std-desktop
+  - apps/std/std-html
+  - apps/std/std-ios
+  - apps/std/std-shell
+  - apps/std/std-swiftui
+  - apps/std/std-web
+  - core/data/db/sqldelight-db
+  - core/data/repository/notes/notes-repository-sqldelight
+  - core/domain
+  - core/presentation/common-presentation
+  - core/presentation/notes-presentation
+  - core/presentation/stats-presentation
+  - tools/sqldelight
+  - ui/common/compose
+  - ui/common/html
+  - ui/common/swiftui
+  - ui/notes/notes-compose
+  - ui/notes/notes-html
+  - ui/notes/notes-swiftui
+  - ui/stats/stats-compose
+  - ui/stats/stats-html
+  - ui/stats/stats-swiftui
+
+plugins:
+  - ./tools/sqldelight

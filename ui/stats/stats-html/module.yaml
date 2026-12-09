@@ -1,0 +1,12 @@
+# The stats feature's HTML tab. HTML variants that depend on this module get it.
+product:
+  type: kmp/lib
+  platforms: [wasmJs]
+
+apply:
+  - //templates/metro.module-template.yaml
+  - //templates/compose-html.module-template.yaml
+
+dependencies:
+  - //ui/common/html
+  - //core/presentation/stats-presentation: exported

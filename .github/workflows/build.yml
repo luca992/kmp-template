@@ -1,0 +1,46 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/JetBrains/Kotlin
+          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', 'templates/*.yaml') }}
+      - name: Review hook tests
+        run: python3 -m unittest discover -s .claude/hooks -p 'test_*.py'
+      - name: JVM tests
+        run: ./kotlin test -p jvm
+
+  android-desktop-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/JetBrains/Kotlin
+          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', 'templates/*.yaml') }}
+      - name: Build desktop and web apps
+        run: ./kotlin build $(for module in apps/*/*-desktop apps/*/*-web apps/*/*-html; do echo -m "$(basename "$module")"; done)
+      # The toolchain packages each Android app with its own Gradle daemon. Built together, the daemons contend for
+      # Gradle's cache lock, and on a cold cache one times out.
+      - name: Build Android apps one at a time
+        run: for module in apps/*/*-android; do ./kotlin build -m "$(basename "$module")"; done
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/Library/Caches/JetBrains/Kotlin
+          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'libs.versions.toml', 'templates/*.yaml') }}
+      - name: Build
+        run: ./kotlin build $(for module in apps/*/*-ios apps/*/*-swiftui; do echo -m "$(basename "$module")"; done) -p iosSimulatorArm64

@@ -1,0 +1,12 @@
+tasks:
+  generate:
+    action: !org.example.app.tools.sqldelight.generateSqlDelightInterface
+      sourceDir: ${module.rootDir}/sqldelight
+      outputDir: ${taskOutputDir}
+      moduleName: ${module.name}
+      settings: ${pluginSettings}
+
+generated:
+  sources:
+    - language: kotlin
+      directory: ${tasks.generate.action.outputDir}

@@ -1,0 +1,18 @@
+# The pro variant's SwiftUI app: its dependency graph in src/SwiftUiApp.kt and its app scene in src/NotesApp.swift.
+# The Xcode project adds the common SwiftUI views (ui/common/swiftui/swift) and each included feature's swift/
+# folder.
+product: ios/app
+
+apply:
+  - //templates/metro.module-template.yaml
+
+dependencies:
+  - //ui/common/swiftui
+  - //ui/notes/notes-swiftui
+  - //core/data/repository/notes/notes-repository-sqldelight
+  - //ui/stats/stats-swiftui
+
+settings:
+  kotlin:
+    # Names the parameters of Kotlin function types in the Swift API, such as `onCreated: (_ noteId: String)`.
+    freeCompilerArgs: [-Xbinary=objcExportBlockExplicitParameterNames=true]

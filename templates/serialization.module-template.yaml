@@ -1,0 +1,11 @@
+apply:
+  - //templates/kotlin.module-template.yaml
+
+dependencies:
+  - $kotlin.serialization.json
+
+settings:
+  kotlin:
+    serialization:
+      enabled: true
+      version: 1.13.0

@@ -1,0 +1,11 @@
+# The stats feature's ViewModel and UI state, which every frontend renders.
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]
+
+apply:
+  - //templates/android.module-template.yaml
+  - //templates/metro.module-template.yaml
+
+dependencies:
+  - //core/presentation/common-presentation: exported

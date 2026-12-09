@@ -1,0 +1,6 @@
+# Compose Multiplatform 1.13 Android artifacts require compiling against API 37.1.
+settings:
+  android:
+    compileSdk:
+      apiLevel: 37
+      minorApiLevel: 1

@@ -1,0 +1,14 @@
+# The stats feature's Compose tab. Compose variants that depend on this module get it.
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]
+
+apply:
+  - //templates/android.module-template.yaml
+  - //templates/metro.module-template.yaml
+  - //templates/compose.module-template.yaml
+  - //templates/serialization.module-template.yaml
+
+dependencies:
+  - //ui/common/compose
+  - //core/presentation/stats-presentation: exported

@@ -1,0 +1,25 @@
+# NoteRepository stored with SQLDelight (SqlDelightNoteRepository), contributed to the app graph with Metro.
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]
+
+apply:
+  - //templates/android.module-template.yaml
+  - //templates/metro.module-template.yaml
+
+dependencies:
+  - //core/domain: exported
+  - //core/data/db/sqldelight-db: exported
+  - $libs.sqldelight.coroutines.extensions
+
+test-dependencies:
+  - $libs.kotlinx.coroutines.test
+
+test-dependencies@jvm:
+  - $libs.sqldelight.sqlite.driver
+
+settings:
+  jvm:
+    test:
+      # The SQLite JDBC driver loads its native library.
+      freeJvmArgs: [--enable-native-access=ALL-UNNAMED]

@@ -1,0 +1,11 @@
+# Models and repository interfaces. Pure Kotlin: no Compose, no DI, no I/O.
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]
+
+apply:
+  - //templates/android.module-template.yaml
+  - //templates/kotlin.module-template.yaml
+
+dependencies:
+  - $libs.kotlinx.coroutines.core: exported

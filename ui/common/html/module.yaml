@@ -1,0 +1,17 @@
+# The HTML frontend's common parts on Kotlin/Wasm: the components and stylesheet, URL navigation, the app shell, and
+# the HtmlFeature plug-in point every feature's HTML module uses.
+product:
+  type: kmp/lib
+  platforms: [wasmJs]
+
+apply:
+  - //templates/metro.module-template.yaml
+  - //templates/compose-html.module-template.yaml
+
+dependencies:
+  - //core/presentation/common-presentation: exported
+  - $libs.compose.html.core: exported
+  - $libs.compose.html.runtime: exported
+  - $libs.compose.html.browser: exported
+  - $libs.androidx.lifecycle.viewmodel.compose: exported
+  - $libs.metrox.viewmodel.compose: exported

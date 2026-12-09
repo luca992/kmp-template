@@ -1,0 +1,14 @@
+# What every feature's ViewModels share: the domain, AndroidX ViewModel, and the factory that creates the ViewModels
+# contributed to the graph. No UI toolkit, because every frontend (Compose, HTML and SwiftUI) renders them.
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]
+
+apply:
+  - //templates/android.module-template.yaml
+  - //templates/metro.module-template.yaml
+
+dependencies:
+  - //core/domain: exported
+  - $libs.androidx.lifecycle.viewmodel: exported
+  - $libs.metrox.viewmodel: exported

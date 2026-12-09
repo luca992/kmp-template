@@ -1,0 +1,12 @@
+# The stats feature's SwiftUI tab: the Kotlin accessor in src/ and the SwiftUI views in swift/, which SwiftUI apps
+# that include the feature add to their Xcode project as a synchronized folder.
+product:
+  type: kmp/lib
+  platforms: [iosArm64, iosSimulatorArm64]
+
+apply:
+  - //templates/metro.module-template.yaml
+
+dependencies:
+  - //ui/common/swiftui
+  - //core/presentation/stats-presentation: exported

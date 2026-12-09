@@ -1,0 +1,15 @@
+# Runs SQLDelight's code generator, as its Gradle plugin does, for modules that enable this plugin.
+# SQLDelight has no official Kotlin Toolchain support yet: https://github.com/sqldelight/sqldelight/issues/6390
+product: jvm/amper-plugin
+
+dependencies:
+  # Only SqlDelightEnvironment is needed from this jar; @jar skips its Gradle dependencies.
+  # Keep the version equal to `sqldelight` in libs.versions.toml.
+  - app.cash.sqldelight:gradle-plugin:2.4.1@jar
+  - $libs.sqldelight.compiler.env
+  - $libs.sqldelight.sqlite.dialect
+  - $libs.sql.psi.environment
+
+pluginInfo:
+  id: sqldelight
+  settingsClass: org.example.app.tools.sqldelight.SqlDelightSettings

@@ -1,0 +1,19 @@
+/build/
+.kotlin/
+.idea/
+.DS_Store
+local.properties
+**/keystore.properties
+__pycache__/
+.claude/settings.local.json
+**/module.xcodeproj/*
+!**/module.xcodeproj/project.pbxproj
+!**/module.xcodeproj/xcshareddata/
+!**/module.xcodeproj/project.xcworkspace/
+**/xcshareddata/WorkspaceSettings.xcsettings
+# Only the toolchain's scheme; IntelliJ writes others named after the module.
+**/xcshareddata/xcschemes/*
+!**/xcshareddata/xcschemes/app.xcscheme
+xcuserdata
+hs_err_pid*.log
+replay_pid*.log

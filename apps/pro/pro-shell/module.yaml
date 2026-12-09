@@ -1,0 +1,16 @@
+# The pro variant's Compose graph, shared by its Android, desktop, iOS and web apps, and the Compose features it
+# includes.
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]
+
+apply:
+  - //templates/android.module-template.yaml
+  - //templates/metro.module-template.yaml
+  - //templates/compose.module-template.yaml
+
+dependencies:
+  - //ui/common/compose: exported
+  - //ui/notes/notes-compose
+  - //core/data/repository/notes/notes-repository-sqldelight
+  - //ui/stats/stats-compose

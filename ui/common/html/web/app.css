@@ -1,0 +1,61 @@
+/* The HTML apps' stylesheet. Each HTML app serves it as app.css through a symlink in its resources. */
+:root {
+    color-scheme: light dark;
+    --background: #f6f6f4;
+    --surface: #ffffff;
+    --content: #1b1b1a;
+    --content-muted: #6e6e69;
+    --accent: #2f5bea;
+    --on-accent: #ffffff;
+    --outline: #e2e2de;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --background: #121212;
+        --surface: #1e1e1e;
+        --content: #ededea;
+        --content-muted: #9b9b96;
+        --accent: #7c9bff;
+        --on-accent: #0b1238;
+        --outline: #2c2c2a;
+    }
+}
+
+* { box-sizing: border-box; }
+
+body { margin: 0; background: var(--background); color: var(--content); }
+
+#app { display: flex; flex-direction: column; min-height: 100dvh; max-width: 720px; margin: 0 auto; }
+
+.page { flex: 1; display: flex; flex-direction: column; }
+
+.header { display: flex; align-items: center; gap: 8px; padding: 12px 16px; }
+.header h1 { flex: 1; margin: 0; font-size: 22px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.button { border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600; cursor: pointer; }
+.button.primary { background: var(--accent); color: var(--on-accent); }
+.button.quiet { background: var(--surface); color: var(--accent); }
+
+.list { list-style: none; margin: 0; padding: 8px 16px; display: flex; flex-direction: column; gap: 8px; }
+.row { display: flex; flex-direction: column; gap: 4px; width: 100%; padding: 16px; border: 0; border-radius: 12px; background: var(--surface); color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.row-title, .row-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-title { font-size: 17px; font-weight: 600; }
+.row-preview { font-size: 14px; color: var(--content-muted); }
+
+.empty { flex: 1; display: grid; place-items: center; color: var(--content-muted); }
+
+.editor { flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 0 16px 16px; }
+.editor input, .editor textarea { border: 0; outline: none; background: transparent; color: inherit; font: inherit; }
+.editor input { font-size: 22px; font-weight: 600; }
+.editor textarea { flex: 1; resize: none; font-size: 16px; }
+
+.tabbar { position: sticky; bottom: 0; display: flex; border-top: 1px solid var(--outline); background: var(--surface); padding-bottom: env(safe-area-inset-bottom); }
+.tab { flex: 1; padding: 14px; border: 0; background: none; color: var(--content-muted); font: inherit; cursor: pointer; }
+.tab.selected { color: var(--accent); font-weight: 600; }
+
+.tiles { display: flex; gap: 8px; padding: 0 16px; }
+.tile { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 12px; background: var(--surface); }
+.tile-value { font-size: 22px; font-weight: 600; }
+.tile-label { font-size: 14px; color: var(--content-muted); }

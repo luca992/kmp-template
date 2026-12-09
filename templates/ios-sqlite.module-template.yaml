@@ -1,0 +1,5 @@
+# SQLDelight's iOS driver calls the system SQLite library. Kotlin links it into the iOS test binaries
+# of modules applying this template; the iOS apps link it through OTHER_LDFLAGS in their Xcode projects.
+settings@ios:
+  kotlin:
+    freeCompilerArgs: [-linker-option, -lsqlite3]

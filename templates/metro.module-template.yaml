@@ -1,0 +1,14 @@
+# Metro compile-time dependency injection: https://zacsweers.github.io/metro/
+apply:
+  - //templates/kotlin.module-template.yaml
+
+dependencies:
+  - $libs.metro.runtime: exported
+
+settings:
+  kotlin:
+    compilerPlugins:
+      - id: dev.zacsweers.metro.compiler
+        dependency: $libs.metro.compiler
+        options:
+          enabled: "true"

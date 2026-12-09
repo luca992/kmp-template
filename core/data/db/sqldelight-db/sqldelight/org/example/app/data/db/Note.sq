@@ -1,0 +1,23 @@
+CREATE TABLE note (
+  id TEXT NOT NULL PRIMARY KEY,
+  title TEXT NOT NULL,
+  body TEXT NOT NULL,
+  updated_at_epoch_millis INTEGER NOT NULL
+);
+
+CREATE INDEX note_updated_at ON note(updated_at_epoch_millis);
+
+newestFirst:
+SELECT * FROM note ORDER BY updated_at_epoch_millis DESC;
+
+byId:
+SELECT * FROM note WHERE id = ?;
+
+insert:
+INSERT INTO note(id, title, body, updated_at_epoch_millis) VALUES (?, ?, ?, ?);
+
+update:
+UPDATE note SET title = ?, body = ?, updated_at_epoch_millis = ? WHERE id = ?;
+
+delete:
+DELETE FROM note WHERE id = ?;

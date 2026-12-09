@@ -1,0 +1,54 @@
+package org.example.app.presentation.notes
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import dev.zacsweers.metro.AppScope
+import dev.zacsweers.metro.ContributesIntoMap
+import dev.zacsweers.metro.Inject
+import dev.zacsweers.metrox.viewmodel.ViewModelKey
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import org.example.app.domain.config.AppConfig
+import org.example.app.domain.note.Note
+import org.example.app.domain.note.NoteRepository
+
+data class NotesUiState(
+    val appName: String,
+    val notes: List<NoteSummary>,
+)
+
+data class NoteSummary(
+    val id: String,
+    val title: String,
+    val preview: String,
+) {
+    companion {
+        /** The title of a note whose own title is blank. */
+        internal const val UNTITLED = "Untitled"
+    }
+}
+
+@ContributesIntoMap(AppScope::class)
+@ViewModelKey
+@Inject
+class NotesViewModel(
+    private val repository: NoteRepository,
+    config: AppConfig,
+) : ViewModel() {
+    val state: StateFlow<NotesUiState> = repository.notes
+        .map { notes -> NotesUiState(config.appName, notes.map(Note::toSummary)) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NotesUiState(config.appName, []))
+
+    fun createNote(onCreated: (noteId: String) -> Unit) {
+        viewModelScope.launch { onCreated(repository.create().id) }
+    }
+}
+
+private fun Note.toSummary() = NoteSummary(
+    id = id,
+    title = title.ifBlank { NoteSummary.UNTITLED },
+    preview = body.lineSequence().firstOrNull { it.isNotBlank() }.orEmpty(),
+)

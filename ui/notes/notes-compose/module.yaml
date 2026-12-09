@@ -1,0 +1,14 @@
+# The notes feature's Compose screens: the list, the app's first tab, and each note's editor.
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]
+
+apply:
+  - //templates/android.module-template.yaml
+  - //templates/metro.module-template.yaml
+  - //templates/compose.module-template.yaml
+  - //templates/serialization.module-template.yaml
+
+dependencies:
+  - //ui/common/compose
+  - //core/presentation/notes-presentation: exported

@@ -1,0 +1,27 @@
+# The Compose frontend's common parts: the design system (composeunstyled), the app shell, navigation, and the
+# AppFeature plug-in point every feature's Compose module uses.
+product:
+  type: kmp/lib
+  platforms: [android, iosArm64, iosSimulatorArm64, jvm, wasmJs]
+
+apply:
+  - //templates/android.module-template.yaml
+  - //templates/metro.module-template.yaml
+  - //templates/compose.module-template.yaml
+  - //templates/serialization.module-template.yaml
+
+dependencies:
+  - //core/presentation/common-presentation: exported
+  - $compose.foundation: exported
+  - $compose.ui: exported
+  - $libs.composeunstyled: exported
+  - $libs.composeunstyled.platformtheme: exported
+  - $libs.navigation3.ui: exported
+  - $libs.androidx.lifecycle.runtime.compose: exported
+  - $libs.androidx.lifecycle.viewmodel.compose: exported
+  - $libs.androidx.lifecycle.viewmodel.navigation3
+  - $libs.metrox.viewmodel.compose: exported
+  - $compose.preview: exported
+
+dependencies@android:
+  - $compose.uiTooling: exported
