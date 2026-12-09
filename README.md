@@ -18,7 +18,7 @@ Built with the [Kotlin Toolchain](https://kotlin-toolchain.org/) (no Gradle),
 
 ```
 apps/<variant>/       the apps: Compose (Android, iOS, desktop, web), HTML and SwiftUI
-server/notes-server/  the notes server the cloud variants sync with
+server/               the notes server the cloud variants sync with, and its shared rules
 core/domain/          models, interfaces, use cases
 core/data/            database, repositories and API clients
 core/presentation/    ViewModels shared by every frontend

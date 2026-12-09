@@ -4,11 +4,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
-import org.example.app.api.notes.ServerNotes
 import org.example.app.domain.note.NoteLimits
 import org.example.app.domain.note.NoteRecord
 import org.example.app.domain.note.NoteSyncer
 import org.example.app.domain.note.PushResult
+import org.example.app.server.notes.NoteStore
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
@@ -19,8 +19,8 @@ class NoteSyncerTest {
     private val database = inMemoryDatabase()
     private val clock = SettableClock()
     private val repository = SqlDelightNoteRepository(database, clock)
-    private val server = ServerNotes()
-    private val api = SwitchableNotesApi(server)
+    private val store = NoteStore()
+    private val api = SwitchableNotesApi(store)
     private val syncer = NoteSyncer(repository, api)
 
     @Test
@@ -41,7 +41,7 @@ class NoteSyncerTest {
         val note = repository.create()
         push()
 
-        receiveWhile { server.accept([fromAnotherDevice(note.id, "From another device", updatedAt = 2_000)]) }
+        receiveWhile { store.pushFromAnotherDevice(record(note.id, "From another device", updatedAt = 2_000)) }
 
         assertEquals("From another device", repository.note(note.id).first()?.title)
     }
@@ -53,7 +53,7 @@ class NoteSyncerTest {
         clock.now = Instant.fromEpochMilliseconds(3_000)
         repository.update(note.id, "Typed before the server's version arrived", "")
 
-        receiveWhile { server.accept([fromAnotherDevice(note.id, "From another device", updatedAt = 2_000)]) }
+        receiveWhile { store.pushFromAnotherDevice(record(note.id, "From another device", updatedAt = 2_000)) }
         push()
 
         assertEquals("Typed before the server's version arrived", repository.note(note.id).first()?.title)
@@ -64,7 +64,7 @@ class NoteSyncerTest {
     fun anEditWinsOverTheVersionItReplacesWhenThatDevicesClockIsAhead() = runTest {
         val note = repository.create()
         push()
-        receiveWhile { server.accept([fromAnotherDevice(note.id, "From a clock ahead", updatedAt = 60_000)]) }
+        receiveWhile { store.pushFromAnotherDevice(record(note.id, "From a clock ahead", updatedAt = 60_000)) }
 
         repository.update(note.id, "Edited after it", "")
         push()
@@ -80,7 +80,7 @@ class NoteSyncerTest {
         repository.delete(note.id)
         push()
 
-        assertTrue(server.subscribe().first().single().deleted)
+        assertTrue(store.subscribe().first().single().deleted)
     }
 
     @Test
@@ -88,7 +88,7 @@ class NoteSyncerTest {
         val note = repository.create()
         push()
 
-        receiveWhile { server.accept([fromAnotherDevice(note.id, "", updatedAt = 2_000, deleted = true)]) }
+        receiveWhile { store.pushFromAnotherDevice(record(note.id, "", updatedAt = 2_000, deleted = true)) }
 
         assertEquals([], repository.notes.first())
     }
@@ -97,8 +97,8 @@ class NoteSyncerTest {
     fun aNoteTheServerLostIsSentAgainOnceItReconnects() = runTest {
         val note = repository.create()
         push()
-        val restarted = ServerNotes()
-        api.server = restarted
+        val restarted = NoteStore()
+        api.store = restarted
 
         receiveWhile {}
         push()
@@ -131,8 +131,8 @@ class NoteSyncerTest {
     /** Pushes the notes the server lacks, which must reach it. */
     private suspend fun push() = assertIs<PushResult.Pushed>(syncer.push())
 
-    private suspend fun serverTitles() = server.subscribe().first().map { it.title }
+    private suspend fun serverTitles() = store.subscribe().first().map { it.title }
 
-    private fun fromAnotherDevice(id: String, title: String, updatedAt: Long, deleted: Boolean = false) =
+    private fun record(id: String, title: String, updatedAt: Long, deleted: Boolean = false) =
         NoteRecord(id, title, body = "", updatedAtEpochMillis = updatedAt, deleted = deleted)
 }
